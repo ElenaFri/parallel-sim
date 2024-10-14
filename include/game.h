@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define GAMES_NB 20
 
@@ -24,10 +25,12 @@ typedef struct {
 } GameMemory;
 
 /* Fonctions */
-// Initialisation
-void initGame(char* name, char* code, float size, Game* game);
-// Téléchargement
-void loadGame(char* name, Memory* mem);
+// Initialisation & libération de la mémoire
+void initGame(char* name, Game* game);
+void freeGame(Game* game);
+// Enregistrement & libération de la bases de données
+void addGame(char* name, Memory* mem);
+void freeMemory(Memory* mem);
 // Lancement
 void launchGame(char* name, GameMemory* gameMem);
 
