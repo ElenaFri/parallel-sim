@@ -1,8 +1,7 @@
-#include <stdio.h>
-
-#include "../include/test.h"
+// games_sim v0
+// Simulation basique d'un serveur de jeux
 
 int main(int argc, char *argv[]) {
-    printf("Hello, World! We are in %d...\n", TEST_YEAR);
+		menu();
     return 0;
 }

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <game.h>
+
+/* Structures */
+typedef struct {
+	int code; // Code de l'opération : 1-recherche, 2-liste, 3-ajout,
+					// 4-suppression, 5-simulation solo, 6-simulation combat
+	char name[25];
+	char url[200]; // Adresse de téléchargement
+	int flag; // 0 par défaut ; contiendra des informations sur la demande elle-même
+} OpRequest;
+
+/* Fonctions */
+// Menu des opérations
+void menu();
+int executeRequest (OpRequest op);
+
+// Opérations
+// Retournent -1 sur un échec, 0 en cas de succès
+int searchGame(char* name);
+int listGames();
+int addGame(char* url);
+int rmGame(char* name);
+void playSolo(char* name);
+void playCombat(char* name);
