@@ -20,7 +20,7 @@ int executeRequest (OpRequest op);
 // Retournent -1 sur un échec, 0 en cas de succès
 int searchGame(char* name);
 int listGames();
-int addGame(char* url);
-int rmGame(char* name);
+int loadGame(char* url);
+int delGame(char* name);
 void playSolo(char* name);
 void playCombat(char* name);

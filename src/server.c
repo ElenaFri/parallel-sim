@@ -33,10 +33,10 @@ int executeRequest (OpRequest op) {
 			listGames();
 			break;
 		case 3:
-			addGame(op.url);
+			loadGame(op.url);
 			break;
 		case 4:
-			rmGame(op.name);
+			delGame(op.name);
 			break;
 		case 5:
 			playSolo(op.name);
@@ -67,14 +67,14 @@ int listGames() {
 
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
-int addGame(char* url) {
+int loadGame(char* url) {
 
 	return -1;
 }
 
 // Supprime le jeu donné par son nom de la base de données
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
-int rmGame(char* name) {
+int delGame(char* name) {
 
 	return -1;
 }
