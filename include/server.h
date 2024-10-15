@@ -14,6 +14,7 @@ typedef struct {
 /* Fonctions */
 // Menu des opérations
 void menu();
+void initRequest(int code, OpRequest* request);
 int executeRequest (OpRequest op);
 
 // Opérations

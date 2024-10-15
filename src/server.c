@@ -1,26 +1,58 @@
 #include "server.h"
 
+// Initialise la requête avec le code, les autres champs restant vierges
+void initRequest(int code, OpRequest* request) {
+	request->code = code;
+	request->name[0] = '\0';
+	request->url[0] = '\0';
+	request->flag = 0;
+}
+
 // Menu des opérations
 void menu() {
-	int code;
+    int code;
+    char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
 
-	// Prompt
-	printf("=== BIENVENUE SUR LE SERVEUR ===\n");
-	printf("Que souhaitez-vous faire ?\n");
-	printf("1 - Rechercher un jeu\n");
-	printf("2 - Afficher tous les jeux disponibles\n");
-	printf("3 - Télécharger un jeu\n");
-	printf("4 - Effacer un jeu\n");
-	printf("5 - Lancer un jeu en solo\n");
-	printf("6 - Lancer un jeu en mode combat\n");
-	printf("7 - Quitter\n=>");
-	scanf("%d", &code);
+    // Prompt
+    printf("=== BIENVENUE SUR LE SERVEUR ===\n");
+    printf("Que souhaitez-vous faire ?\n");
+    printf("1 - Rechercher un jeu\n");
+    printf("2 - Afficher tous les jeux disponibles\n");
+    printf("3 - Télécharger un jeu\n");
+    printf("4 - Effacer un jeu\n");
+    printf("5 - Lancer un jeu en solo\n");
+    printf("6 - Lancer un jeu en mode combat\n");
+    printf("7 - Quitter\n=>");
 
-	// Initialisation de la demande
+    // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
+    scanf("%2s", codeStr);
+    code = atoi(codeStr);
 
+    // Initialisation de la demande
+    char* name = malloc(25 * sizeof(char));
+    char* url = malloc(200 * sizeof(char));
+    OpRequest request;
+    initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
 
-	// Exécution
+    // Vérification de la condition
+    if (code != 2 && code != 3 && code !=7) { // Pour la plupart des actions, on a besoin du nom du jeu
+        printf("Veuillez saisir le nom du jeu :\n=>");
+        scanf("%s", name);
+        strncpy(request.name, name, sizeof(request.name) - 1);
+        request.name[sizeof(request.name) - 1] = '\0';
+    } else if (code == 3) { // Si l'utilisateur veut charger un jeu
+        printf("Veuillez saisir l'adresse de téléchargement :\n=>");
+        scanf("%s", url);
+        strncpy(request.url, url, sizeof(request.url) - 1);
+        request.url[sizeof(request.url) - 1] = '\0';
+    }
 
+    // Exécution
+    executeRequest(request);
+
+    // Libération de la mémoire allouée
+    free(name);
+    free(url);
 }
 
 // Exécute la demande d'opération passée en paramètre
