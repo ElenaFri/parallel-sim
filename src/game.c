@@ -22,6 +22,21 @@ void addGame(char* name, Memory* mem) {
     printf("Limite de 20 jeux dépassée.\n");
 }
 
+// Remplit une base de données de 10 jeu
+// (Modifiable, bien sûr)
+void populate(Memory* mem) {
+	  addGame("Super Mario", mem);
+	  addGame("The Legend of Zelda", mem);
+	  addGame("Fortnite", mem);
+	  addGame("Call of Duty", mem);
+	  addGame("Celeste", mem);
+	  addGame("Doom", mem);
+	  addGame("FIFA", mem);
+	  addGame("Half-Life", mem);
+	  addGame("Assassin's Creed", mem);
+	  addGame("The Sims", mem);
+}
+
 // Lance un jeu
 void launchGame(char* name, GameMemory* gameMem) {
     // Implémentation ...
@@ -35,10 +50,11 @@ void freeGame(Game* game) {
 
 // Libère la mémoire occupée par la base de données
 void freeMemory(Memory* mem) {
-		int i = 0;
-    while (mem->games[i].code != NULL) {
+    int i = 0;
+    while (i < GAMES_NB) {
         freeGame(&mem->games[i]);
         i++;
     }
-    mem = NULL;
+    free(mem);
 }
+

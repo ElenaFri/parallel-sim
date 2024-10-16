@@ -28,8 +28,9 @@ typedef struct {
 // Initialisation & libération de la mémoire
 void initGame(char* name, Game* game);
 void freeGame(Game* game);
-// Enregistrement & libération de la bases de données
+// Enregistrement, remplissage & libération de la base de données
 void addGame(char* name, Memory* mem);
+void populate(Memory* mem);
 void freeMemory(Memory* mem);
 // Lancement
 void launchGame(char* name, GameMemory* gameMem);
