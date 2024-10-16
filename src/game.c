@@ -37,11 +37,6 @@ void populate(Memory* mem) {
 	  addGame("Bataille navale", mem);
 }
 
-// Lance un jeu
-void launchGame(char* name, GameMemory* gameMem) {
-    // Implémentation ...
-}
-
 // Libère la mémoire occupée par un jeu
 void freeGame(Game* game) {
     free(game->code);
