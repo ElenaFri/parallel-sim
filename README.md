@@ -1,5 +1,13 @@
 # sae-s31
 
+## Captures d'écran
+
+Affichage de tous les jeux disponibles :
+![Affichage de tous les jeux disponibles](screenshots/table-view.jpg)
+
+Recherche d'un jeu suivi de son téléchargement :
+![Recherche d'un jeu sur le serveur et son téléchargement](screenshots/search-and-download.jpg)
+
 ### Livrables
 
 - Une démo de 10 min
