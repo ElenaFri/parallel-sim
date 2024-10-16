@@ -109,7 +109,7 @@ int searchGame(char* name) {
 							if (loadGame(url) == -1) {
                     printf("\tErreur lors du téléchargement de %s.\n", name);
               } else {
-										// à compléter : 2. initialiser l'adresse mémoire 3. permettre la même chose avec le téléchargement tout court : ajouter le jeu à la BDD d'abord, puis modifier les attributs
+										// à compléter : 2. initialiser l'adresse mémoire
 										free(globMem->games[i].code); // par précaution
                     int sizeInInt = (int)globMem->games[i].size; // convertir
                     globMem->games[i].code = malloc(sizeInInt + 1);
@@ -137,6 +137,8 @@ int searchGame(char* name) {
 // Retour : -1 sur un échec, nombre de jeux téléchargés en cas de succès
 int listGames() {
 	// Vérifier le nombre de jeux disponibles
+	printf("Lecture de la base de données...\n");
+	sleep(1); // temporisation demandée
 	if (gamesOnServer == 0) {
 		printf("\n\tAucun jeu disponible.\n");
 		return -1;
