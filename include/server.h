@@ -2,6 +2,8 @@
 
 #include <game.h>
 
+extern int gamesDownloaded;
+
 /* Structures */
 typedef struct {
 	int code; // Code de l'opération : 1-recherche, 2-liste, 3-ajout,
