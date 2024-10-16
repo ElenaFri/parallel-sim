@@ -14,7 +14,7 @@ void addGame(char* name, Memory* mem) {
 		while (i < GAMES_NB) {
         if (strlen(mem->games[i].name) == 0) {
             initGame(name, &mem->games[i]);
-            printf("Jeu '%s' chargé en mémoire.\n", name);
+            printf("'%s' chargé en mémoire.\n", name);
             return;
         }
         i++;
@@ -25,16 +25,16 @@ void addGame(char* name, Memory* mem) {
 // Remplit une base de données de 10 jeu
 // (Modifiable, bien sûr)
 void populate(Memory* mem) {
-	  addGame("Super Mario", mem);
-	  addGame("The Legend of Zelda", mem);
-	  addGame("Fortnite", mem);
-	  addGame("Call of Duty", mem);
-	  addGame("Celeste", mem);
-	  addGame("Doom", mem);
-	  addGame("FIFA", mem);
-	  addGame("Half-Life", mem);
-	  addGame("Assassin's Creed", mem);
-	  addGame("The Sims", mem);
+	  addGame("Échecs", mem);
+	  addGame("Dames", mem);
+	  addGame("Go", mem);
+	  addGame("Scrabble", mem);
+	  addGame("Tetris", mem);
+	  addGame("Snake", mem);
+	  addGame("Mahjong", mem);
+	  addGame("Domino", mem);
+	  addGame("Backgammon", mem);
+	  addGame("Bataille navale", mem);
 }
 
 // Lance un jeu

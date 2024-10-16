@@ -13,6 +13,7 @@ void menu() {
     int code;
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
 
+	while(1) {
     // Prompt
     printf("=== BIENVENUE SUR LE SERVEUR ===\n");
     printf("Que souhaitez-vous faire ?\n");
@@ -27,6 +28,12 @@ void menu() {
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
     scanf("%2s", codeStr);
     code = atoi(codeStr);
+
+    // Si on décide de quitter
+    if (code == 7) {
+			 printf("À bientôt !\n");
+       return;
+    }
 
     // Initialisation de la demande
     char* name = malloc(25 * sizeof(char));
@@ -53,6 +60,7 @@ void menu() {
     // Libération de la mémoire allouée
     free(name);
     free(url);
+	}
 }
 
 // Exécute la demande d'opération passée en paramètre
@@ -77,7 +85,6 @@ int executeRequest (OpRequest op) {
 			playCombat(op.name);
 			break;
 		default:
-			printf("À bientôt !\n");
 			return -1;
 	}
 	return 0;
