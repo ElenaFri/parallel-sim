@@ -11,6 +11,12 @@ typedef struct {
 	int flag; // 0 par défaut ; contiendra des informations sur la demande elle-même
 } OpRequest;
 
+typedef struct {
+	char name[25];
+	Game* games;
+	int* scores;
+} Player;
+
 /* Fonctions */
 // Menu des opérations
 void menu();

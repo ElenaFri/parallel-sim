@@ -7,6 +7,8 @@
 
 #define GAMES_NB 20
 
+extern int gamesOnServer;
+
 /* Structures */
 typedef struct {
 	char name[25];

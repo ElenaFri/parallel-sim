@@ -1,5 +1,7 @@
 #include "game.h"
 
+int gamesOnServer = 0;
+
 // Crée un jeu
 void initGame(char* name, Game* game) {
 		strncpy(game->name, name, sizeof(game->name) - 1); // tronquer le nom si besoin est
@@ -14,7 +16,8 @@ void addGame(char* name, Memory* mem) {
 		while (i < GAMES_NB) {
         if (strlen(mem->games[i].name) == 0) {
             initGame(name, &mem->games[i]);
-            printf("'%s' chargé en mémoire.\n", name);
+            gamesOnServer++;
+            //printf("'%s' chargé.\n", name);
             return;
         }
         i++;

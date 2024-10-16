@@ -14,9 +14,7 @@ void menu() {
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
 
 	while(1) {
-    // Prompt
-    printf("=== BIENVENUE SUR LE SERVEUR ===\n");
-    printf("Que souhaitez-vous faire ?\n");
+		prompt:
     printf("1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
     printf("3 - Télécharger un jeu\n");
@@ -26,12 +24,14 @@ void menu() {
     printf("7 - Quitter\n=>");
 
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
-    scanf("%2s", codeStr);
+    // scanf("%1s", codeStr);
+    fgets(codeStr, sizeof(codeStr), stdin);
     code = atoi(codeStr);
+    //printf("%d\n", code);
 
     // Si on décide de quitter
     if (code == 7) {
-			 printf("À bientôt !\n");
+			 printf("\tÀ bientôt !\n");
        return;
     }
 
@@ -42,13 +42,16 @@ void menu() {
     initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
 
     // Vérification de la condition
-    if (code != 2 && code != 3 && code !=7) { // Pour la plupart des actions, on a besoin du nom du jeu
-        printf("Veuillez saisir le nom du jeu :\n=>");
+    if (!(code >0 && code <=7)) {
+				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n\n");
+			  goto prompt;
+    } else if (code != 2 && code != 3) { // Pour la plupart des actions, on a besoin du nom du jeu
+        printf("\tVeuillez saisir le nom du jeu :\n=>");
         scanf("%s", name);
         strncpy(request.name, name, sizeof(request.name) - 1);
         request.name[sizeof(request.name) - 1] = '\0';
     } else if (code == 3) { // Si l'utilisateur veut charger un jeu
-        printf("Veuillez saisir l'adresse de téléchargement :\n=>");
+        printf("\tVeuillez saisir l'adresse de téléchargement :\n=>");
         scanf("%s", url);
         strncpy(request.url, url, sizeof(request.url) - 1);
         request.url[sizeof(request.url) - 1] = '\0';
