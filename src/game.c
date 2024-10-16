@@ -7,7 +7,7 @@ void initGame(char* name, Game* game) {
 		strncpy(game->name, name, sizeof(game->name) - 1); // tronquer le nom si besoin est
     game->name[sizeof(game->name) - 1] = '\0'; // s'assurer d'ajouter le caractère de fin
     game->code = NULL; // le jeu n'est pas chargé, à l'initialisation
-    game->size = (float) (rand() % 1000 + 1); // nombre aléatoire entre 0+1 et 999+1
+    game->size = (float) (rand() % 1000 + 1 + (float)rand() / (float)RAND_MAX); // nombre flottant aléatoire entre 0+1 et 999+1 ; partie entière + partie décimale
 }
 
 // Enregistre un jeu
@@ -28,7 +28,7 @@ void addGame(char* name, Memory* mem) {
 // Remplit une base de données de 10 jeu
 // (Modifiable, bien sûr)
 void populate(Memory* mem) {
-	  addGame("Échecs", mem);
+	  addGame("Echecs", mem);
 	  addGame("Dames", mem);
 	  addGame("Go", mem);
 	  addGame("Scrabble", mem);

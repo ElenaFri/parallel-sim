@@ -1,3 +1,4 @@
+#include "init.h"
 #include "server.h"
 
 // Initialise la requête avec le code, les autres champs restant vierges
@@ -14,15 +15,15 @@ void menu() {
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
 
 	while(1) {
-		prompt:
     printf("1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
     printf("3 - Télécharger un jeu\n");
     printf("4 - Effacer un jeu\n");
     printf("5 - Lancer un jeu en solo\n");
     printf("6 - Lancer un jeu en mode combat\n");
-    printf("7 - Quitter\n=>");
+    printf("7 - Quitter\n");
 
+		prompt:
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
     // scanf("%1s", codeStr);
     fgets(codeStr, sizeof(codeStr), stdin);
@@ -43,18 +44,13 @@ void menu() {
 
     // Vérification de la condition
     if (!(code >0 && code <=7)) {
-				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n\n");
+				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
 			  goto prompt;
     } else if (code != 2 && code != 3) { // Pour la plupart des actions, on a besoin du nom du jeu
-        printf("\tVeuillez saisir le nom du jeu :\n=>");
+        printf("\tVeuillez saisir le nom du jeu :\n=> ");
         scanf("%s", name);
         strncpy(request.name, name, sizeof(request.name) - 1);
         request.name[sizeof(request.name) - 1] = '\0';
-    } else if (code == 3) { // Si l'utilisateur veut charger un jeu
-        printf("\tVeuillez saisir l'adresse de téléchargement :\n=>");
-        scanf("%s", url);
-        strncpy(request.url, url, sizeof(request.url) - 1);
-        request.url[sizeof(request.url) - 1] = '\0';
     }
 
     // Exécution
@@ -96,22 +92,79 @@ int executeRequest (OpRequest op) {
 // Recherche un jeu par son nom passé en paramètre dans la base des données
 // Retour : -1 sur un échec, 0 en cas de succès
 int searchGame(char* name) {
+	for (int i = 0; i < GAMES_NB; i++) {
+        if (strcmp(globMem->games[i].name, name) == 0) {
+            printf("\t%s : ce jeu est bien disponible au téléchargement.\n", name);
+            printf("\tTélécharger ? o/n\n=> ");
 
-	return -1;
+						char resp;
+						scanf(" %c", &resp);
+
+						if(resp == 'o' || resp == 'O') {
+							printf("\tVeuillez saisir le lien de téléchargement :\n=> ");
+							char* url [256];
+							scanf("%s", url);
+							if (loadGame(url) == -1) {
+                    printf("\tErreur lors du téléchargement de %s.\n", name);
+                } else {
+										// à compléter : 1. enregistrer le code (avec une méthode dédiée ?) 2. initialiser l'adresse mémoire 3. permettre la même chose avec le téléchargement tout court : ajouter le jeu à la BDD d'abord, puis modifier les attributs
+                    printf("\t%s (%.2f MiO) téléchargé avec succès.\n", name, globMem->games[i].size);
+                }
+						} else {
+							printf("\tLe jeu ne sera pas télécharge.\n");
+						}
+            return 0;
+        }
+    }
+		printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n\n");
+    return -1;
 }
 
-// Affiche la liste des jeux disponibles et téléchargés
+// Affiche la liste des jeux disponibles, téléchargés ou pas
 // Retour : -1 sur un échec, 0 en cas de succès
 int listGames() {
+	// Vérifier le nombre de jeux disponibles
+	if (gamesOnServer == 0) {
+		printf("\tAucun jeu disponible.\n");
+		return -1;
+	}
 
-	return -1;
+	// Afficher l'en-tête
+	printf("\tJeux disponibles sur le serveur :\n");
+  printf("| No\t| Nom                | Téléchargé | Taille     |\n");
+  printf(" ------------------------------------------------------\n");
+
+  // Afficher le tableau
+  for (int i = 0; i < gamesOnServer; i++) {
+    printf("| %-2d\t| %-18s | %-10s | %.2f MiO |\n", i + 1, globMem->games[i].name,
+               globMem->games[i].code ? "Oui" : "Non", globMem->games[i].size);
+  }
+  printf("\n");
+
+	return 0;
 }
 
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
 int loadGame(char* url) {
+	int durationTotal = 10; // durée en secondes : 10 selon le CdC
+	int steps = 50; // pas à afficher pour la barre
+	int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
 
-	return -1;
+	printf("\tTéléchargement depuis %s...\n", url);
+
+	// Simuler la barre de chargement
+	printf("\t[");
+  fflush(stdout); // S'assurer que le buffer est vidé pour un affichage immédiat
+  for (int i = 0; i <= steps; i++) {
+		printf("#");
+		fflush(stdout);
+    usleep(durationStep); // usleep() permet une temporisation plus précise
+  }
+  printf("]\n");
+  printf("\tTerminé.\n");
+
+	return 0;
 }
 
 // Supprime le jeu donné par son nom de la base de données
