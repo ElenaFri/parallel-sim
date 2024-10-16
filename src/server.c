@@ -46,7 +46,7 @@ void menu() {
 
     // Vérification de la condition
     if (!(code >0 && code <=7)) {
-				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
+				printf("Veuillez saisir un chiffre entre 1 et 7 !\n=> ");
 			  goto prompt;
     } else if (code != 2 && code != 3) { // Pour la plupart des actions, on a besoin du nom du jeu
         printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
@@ -137,15 +137,15 @@ int searchGame(char* name) {
 // Retour : -1 sur un échec, nombre de jeux téléchargés en cas de succès
 int listGames() {
 	// Vérifier le nombre de jeux disponibles
-	printf("Lecture de la base de données...\n");
+	printf("\n\tLecture de la base de données...\n");
 	sleep(1); // temporisation demandée
 	if (gamesOnServer == 0) {
-		printf("\n\tAucun jeu disponible.\n");
+		printf("\tAucun jeu disponible.\n");
 		return -1;
 	}
 
 	// Afficher l'en-tête
-	printf("\n\tJeux disponibles sur le serveur :\n");
+	printf("\tJeux disponibles sur le serveur :\n");
   printf("| No\t| Nom                | Téléchargé | Taille     |\n");
   printf(" ------------------------------------------------------\n");
 
@@ -165,6 +165,17 @@ int listGames() {
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
 int loadGame(char* url) {
+	// Vérifier l'URL (a minima dans cette version)
+	for (int i = 0; url[i] != '\0'; i++) {
+        if (isspace(url[i])) {
+            printf("L'URL ne doit pas contenir d'espaces.\n");
+            return -1;
+        }
+  }
+  // Si cette fonction n'a pas été appelée lors de la recherche d'un jeu, demander le nom du jeu à l'utilisateur et l'ajouter à la base, avant de télécharger.
+
+
+	// Simulation du téléchargement
 	int durationTotal = 10; // durée en secondes : 10 selon le CdC
 	int steps = 50; // pas à afficher pour la barre
 	int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
@@ -187,9 +198,29 @@ int loadGame(char* url) {
 
 // Supprime le jeu donné par son nom de la base de données
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
-int delGame(char* name) {
+float delGame(char* name) {
+	for (int i = 0; i < GAMES_NB; i++) {
+		if (strcmp(globMem->games[i].name, name) == 0) {
+			if (globMem->games[i].code == NULL) {
+				printf("%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
+					return -1;
+				}
 
-	return -1;
+			// Si le jeu a été téléchargé, libérer le code
+      free(globMem->games[i].code);
+      globMem->games[i].code = NULL;
+
+      // Mettre à jour le compteur des téléchargements
+      gamesDownloaded--;
+
+      printf("Le code de '%s' a été supprimé avec succès.\n", name);
+      return globMem->games[i].size;
+    }
+	}
+
+  // Si on a terminé la boucle sans trouver le jeu
+  printf("%s n'est pas sur le serveur.\n", name);
+  return -1;
 }
 
 // Simule un jeu sans adversaire

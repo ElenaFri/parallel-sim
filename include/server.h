@@ -30,6 +30,6 @@ int executeRequest (OpRequest op);
 int searchGame(char* name);
 int listGames();
 int loadGame(char* url);
-int delGame(char* name);
+float delGame(char* name);
 void playSolo(char* name);
 void playCombat(char* name);
