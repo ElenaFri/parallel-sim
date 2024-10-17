@@ -1,5 +1,6 @@
 #pragma once
 
+#include <unistd.h> // pour usleep()
 #include <game.h>
 
 extern int gamesDownloaded;

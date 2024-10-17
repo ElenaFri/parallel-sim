@@ -8,7 +8,7 @@ Memory* globMem; // Une variable globale, pour ne pas avoir à la passer partout
 void initGlobalMemory() {
 		globMem = calloc(1, sizeof(Memory));
 		populate(globMem);
-		printf("%d jeux chargés sur le serveur.\n", gamesOnServer);
+		printf("\t%d jeux sont à votre disposition.\n", gamesOnServer);
 }
 
 // Afficher l'entête du menu

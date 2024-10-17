@@ -40,7 +40,7 @@ void menu() {
 
     // Initialisation de la demande
     char* name = malloc(25 * sizeof(char));
-    char* url = malloc(200 * sizeof(char));
+    char* url = calloc(200, sizeof(char));
     OpRequest request;
     initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
 
@@ -168,12 +168,19 @@ int loadGame(char* url) {
 	// Vérifier l'URL (a minima dans cette version)
 	for (int i = 0; url[i] != '\0'; i++) {
         if (isspace(url[i])) {
-            printf("L'URL ne doit pas contenir d'espaces.\n");
+            printf("\tL'URL ne doit pas contenir d'espaces.\n");
             return -1;
         }
   }
   // Si cette fonction n'a pas été appelée lors de la recherche d'un jeu, demander le nom du jeu à l'utilisateur et l'ajouter à la base, avant de télécharger.
-
+	if (url == NULL || url[0] == '\0') {
+		char newGame[25];
+		printf("\tComment s'appelle ce jeu?\n=> ");
+		scanf("%s", &newGame);
+    addGame(&newGame, globMem);
+    searchGame(&newGame);
+    return;
+	}
 
 	// Simulation du téléchargement
 	int durationTotal = 10; // durée en secondes : 10 selon le CdC
@@ -193,7 +200,7 @@ int loadGame(char* url) {
   printf("]\n");
   printf("\tTerminé.\n");
 
-	return 0;
+	return 0; // à corriger
 }
 
 // Supprime le jeu donné par son nom de la base de données
@@ -202,7 +209,7 @@ float delGame(char* name) {
 	for (int i = 0; i < GAMES_NB; i++) {
 		if (strcmp(globMem->games[i].name, name) == 0) {
 			if (globMem->games[i].code == NULL) {
-				printf("%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
+				printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
 					return -1;
 				}
 
@@ -213,13 +220,13 @@ float delGame(char* name) {
       // Mettre à jour le compteur des téléchargements
       gamesDownloaded--;
 
-      printf("Le code de '%s' a été supprimé avec succès.\n", name);
+      printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
       return globMem->games[i].size;
-    }
-	}
+  }
+}
 
   // Si on a terminé la boucle sans trouver le jeu
-  printf("%s n'est pas sur le serveur.\n", name);
+  printf("\t%s n'est pas sur le serveur.\n", name);
   return -1;
 }
 
