@@ -17,10 +17,10 @@ void menu() {
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
 
 	while(1) {
-    printf("1 - Rechercher un jeu\n");
+    printf("\n1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
-    printf("3 - Télécharger un jeu\n");
-    printf("4 - Effacer un jeu\n");
+    printf("3 - Télécharger un nouveau jeu\n");
+    printf("4 - Effacer un jeu téléchargé\n");
     printf("5 - Lancer un jeu en solo\n");
     printf("6 - Lancer un jeu en mode combat\n");
     printf("7 - Quitter\n\t");
@@ -34,7 +34,7 @@ void menu() {
 
     // Si on décide de quitter
     if (code == 7) {
-			 printf("\tÀ bientôt !\n");
+			 printf("\n\t=== À BIENTÔT ! ===\n");
        return;
     }
 
@@ -165,22 +165,20 @@ int listGames() {
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
 int loadGame(char* url) {
-	// Vérifier l'URL (a minima dans cette version)
-	for (int i = 0; url[i] != '\0'; i++) {
-        if (isspace(url[i])) {
-            printf("\tL'URL ne doit pas contenir d'espaces.\n");
-            return -1;
-        }
-  }
   // Si cette fonction n'a pas été appelée lors de la recherche d'un jeu, demander le nom du jeu à l'utilisateur et l'ajouter à la base, avant de télécharger.
 	if (url == NULL || url[0] == '\0') {
 		char newGame[25];
-		printf("\tComment s'appelle ce jeu?\n=> ");
+		printf("\n\tComment s'appelle ce jeu?\n=> ");
 		scanf("%s", &newGame);
     addGame(&newGame, globMem);
     searchGame(&newGame);
     return;
 	}
+		// Vérifier l'URL (a minima dans cette version)
+	if (strncmp(url, "http", 4) != 0 && strncmp(url, "www.", 4) != 0) {
+    printf("\tL'URL n'est pas correct.\n");
+    return -1;
+  }
 
 	// Simulation du téléchargement
 	int durationTotal = 10; // durée en secondes : 10 selon le CdC
@@ -206,6 +204,8 @@ int loadGame(char* url) {
 // Supprime le jeu donné par son nom de la base de données
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
 float delGame(char* name) {
+	printf("\tTentative de suppression du code...\n");
+	sleep(2); // temporisation demandée
 	for (int i = 0; i < GAMES_NB; i++) {
 		if (strcmp(globMem->games[i].name, name) == 0) {
 			if (globMem->games[i].code == NULL) {
