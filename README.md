@@ -30,5 +30,6 @@ Recherche d'un jeu suivi de son téléchargement :
 
 ### Livrables
 
+- Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.
 - V0 : après avoir peuplé la base de données (struct 'Memory'), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient.
 
