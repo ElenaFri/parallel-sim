@@ -35,7 +35,7 @@ void menu() {
     // Si on décide de quitter
     if (code == 7) {
 			 printf("\n\t=== À BIENTÔT ! ===\n");
-       return;
+       quit();
     }
 
     // Initialisation de la demande
@@ -228,14 +228,4 @@ float delGame(char* name) {
   // Si on a terminé la boucle sans trouver le jeu
   printf("\t%s n'est pas sur le serveur.\n", name);
   return -1;
-}
-
-// Simule un jeu sans adversaire
-void playSolo(char* name) {
-
-}
-
-// Charge le jeu en mémoire et le lance en interaction avec un autre joueur
-void playCombat(char* name) {
-
 }

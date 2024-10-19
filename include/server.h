@@ -1,7 +1,7 @@
 #pragma once
 
 #include <unistd.h> // pour usleep()
-#include <game.h>
+#include "game.h"
 
 extern int gamesDownloaded;
 
@@ -14,12 +14,6 @@ typedef struct {
 	int flag; // 0 par défaut ; contiendra des informations sur la demande elle-même
 } OpRequest;
 
-typedef struct {
-	char name[25];
-	Game* games;
-	int* scores;
-} Player;
-
 /* Fonctions */
 // Menu des opérations
 void menu();
@@ -27,10 +21,8 @@ void initRequest(int code, OpRequest* request);
 int executeRequest (OpRequest op);
 
 // Opérations
-// Retournent -1 sur un échec, 0 en cas de succès
+// Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès
 int searchGame(char* name);
 int listGames();
 int loadGame(char* url);
 float delGame(char* name);
-void playSolo(char* name);
-void playCombat(char* name);
