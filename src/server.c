@@ -15,6 +15,7 @@ void initRequest(int code, OpRequest* request) {
 void menu() {
     int code;
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
+    enterServer();
 
 	while(1) {
     printf("\n1 - Rechercher un jeu\n");
@@ -36,6 +37,7 @@ void menu() {
     if (code == 7) {
 			 printf("\n\t=== À BIENTÔT ! ===\n");
        quit();
+       return 0; // fin du jeu (à la fin du main, on aura un return -1, jamais atteint si tout se passe bien)
     }
 
     // Initialisation de la demande

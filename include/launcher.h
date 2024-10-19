@@ -10,7 +10,7 @@ typedef struct {
 	bool* scores; // true si gagné, false si perdu
 } Player;
 
-extern Player myself; // doit obligatoirement être placé après la définition de la struct
+extern Player* myself; // doit obligatoirement être placé après la définition de la struct
 
 /* Fonctions */
 // Initialiser un joueur & libérer la mémoire allouée pour lui
