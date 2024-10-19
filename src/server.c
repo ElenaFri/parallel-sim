@@ -109,7 +109,6 @@ int searchGame(char* name) {
 							if (loadGame(url) == -1) {
                     printf("\tErreur lors du téléchargement de %s.\n", name);
               } else {
-										// à compléter : 2. initialiser l'adresse mémoire
 										free(globMem->games[i].code); // par précaution
                     int sizeInInt = (int)globMem->games[i].size; // convertir
                     globMem->games[i].code = malloc(sizeInInt + 1);
@@ -119,6 +118,7 @@ int searchGame(char* name) {
                             globMem->games[i].code[j] = '*';
                         }
                         globMem->games[i].code[sizeInInt] = '\0';
+                        globMem->gameStatuses[i] = OP_READY;
 												printf("\t%s (%.2f MiO) téléchargé avec succès.\n\n", name, globMem->games[i].size);
 										}
 							}

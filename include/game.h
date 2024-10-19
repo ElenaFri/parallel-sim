@@ -16,9 +16,19 @@ typedef struct {
 	float size;
 } Game;
 
+typedef enum {
+	OP_UNAVAILABLE, // Si le jeu n'a pas encore été téléchargé
+	OP_READY,	// Téléchargé mais en standby
+	OP_PENDING, // En file d'attente
+	OP_RUNNING, // En cours d'exécution
+	OP_COMPLETE, // Terminé sans erreur(s)
+	OP_FAILED // Terminé avec erreur(s)
+} Status;
+
 typedef struct {
 	Game games[GAMES_NB];
-	int memAddr[GAMES_NB]; // NULL si le jeu n'a pas encore été téléchargé
+	Status gameStatuses[GAMES_NB];
+	int operationCount; // Nombre d'opérations en cours
 } Memory;
 
 /* Fonctions */

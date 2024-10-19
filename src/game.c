@@ -16,6 +16,8 @@ void addGame(char* name, Memory* mem) {
 		while (i < GAMES_NB) {
         if (strlen(mem->games[i].name) == 0) {
             initGame(name, &mem->games[i]);
+            mem->gameStatuses[i] = OP_UNAVAILABLE;
+            mem->operationCount = 0;
             gamesOnServer++;
             //printf("'%s' chargé.\n", name);
             return;
@@ -42,16 +44,20 @@ void populate(Memory* mem) {
 
 // Libère la mémoire occupée par un jeu
 void freeGame(Game* game) {
-    free(game->code);
-    game = NULL;
+    if (game->code != NULL) {
+        free(game->code);
+        game->code = NULL;
+    }
 }
 
 // Libère la mémoire occupée par la base de données
 void freeMemory(Memory* mem) {
-    int i = 0;
-    while (i < GAMES_NB) {
+	  if (mem == NULL) {
+        return;
+    }
+
+    for (int i=0; i < GAMES_NB; i++) {
         freeGame(&mem->games[i]);
-        i++;
     }
     free(mem);
 }
