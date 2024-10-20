@@ -11,15 +11,22 @@ typedef struct {
 } Player;
 
 extern Player* myself; // doit obligatoirement être placé après la définition de la struct
+extern Player** opponents; // tableau d'adversaires possibles
 
 /* Fonctions */
 // Initialiser un joueur & libérer la mémoire allouée pour lui
-void initPlayer(char* name);
+void initPlayer(Player*player, char* name);
 void freePlayer(Player* player);
 
 // Rentrer sur le serveur & ressortir
 void enterServer();
 void quit();
+
+// Gérer les adversaires
+void initOpponents();
+void listOpponents();
+void chooseOpponent();
+void opponentsQuit();
 
 // Jouer
 void playSolo(char* name);

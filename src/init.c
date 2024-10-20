@@ -17,7 +17,8 @@ void initGlobalMemory() {
 
 // Afficher l'entête du menu
 void showPrompt() {
-	  printf("\n\t=== BIENVENUE SUR LE SERVEUR ===\n");
+		enterServer();
+    chooseOpponent();
 	  printf("\tQue souhaitez-vous faire ?\n");
 }
 

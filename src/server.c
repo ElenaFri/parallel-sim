@@ -15,7 +15,6 @@ void initRequest(int code, OpRequest* request) {
 void menu() {
     int code;
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
-    enterServer();
 
 	while(1) {
     printf("\n1 - Rechercher un jeu\n");
@@ -35,7 +34,7 @@ void menu() {
 
     // Si on décide de quitter
     if (code == 7) {
-			 printf("\n\t=== À BIENTÔT ! ===\n");
+			 printf("\n\tÀ BIENTÔT !\n");
 			 quit();
 			 clean();
 			 return 0; // fin du jeu (à la fin du main, on aura un return -1, jamais atteint si tout se passe bien)
@@ -112,7 +111,7 @@ int searchGame(char* name) {
 							char* url [256];
 							scanf("%s", url);
 							if (loadGame(url) == -1) {
-                    printf("\tErreur lors du téléchargement de %s.\n", name);
+                    printf("\tURL incorrect.\n");
               } else {
 										free(globMem->games[i].code); // par précaution
                     int sizeInInt = (int)globMem->games[i].size; // convertir
@@ -128,7 +127,7 @@ int searchGame(char* name) {
 										}
 							}
 						} else {
-							printf("\tLe jeu ne sera pas téléchargé.\n");
+							printf("\t%s ne sera pas téléchargé.\n", name);
 							return -1;
 						}
             return 0;
@@ -177,11 +176,10 @@ int loadGame(char* url) {
 		scanf("%s", &newGame);
     addGame(&newGame, globMem);
     searchGame(&newGame);
-    return;
+    //return;
 	}
 		// Vérifier l'URL (a minima dans cette version)
 	if (strncmp(url, "http", 4) != 0 && strncmp(url, "www.", 4) != 0) {
-    printf("\tL'URL n'est pas correct.\n");
     return -1;
   }
 
@@ -201,7 +199,6 @@ int loadGame(char* url) {
     usleep(durationStep); // usleep() permet une temporisation plus précise
   }
   printf("]\n");
-  printf("\tTerminé.\n");
 
 	return 0; // à corriger
 }
