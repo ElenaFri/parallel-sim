@@ -107,11 +107,20 @@ int searchGame(char* name) {
 						scanf(" %c", &resp);
 
 						if(resp == 'o' || resp == 'O') {
+							url:
 							printf("\tVeuillez saisir le lien de téléchargement :\n=> ");
 							char* url [256];
 							scanf("%s", url);
 							if (loadGame(url) == -1) {
-                    printf("\tURL incorrect.\n");
+										char c;
+                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la ligne :\n=> ");
+                    while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
+                    scanf("%c", &c);
+                    if(c == '0') {
+											return -1;
+										} else {
+											goto url;
+										}
               } else {
 										free(globMem->games[i].code); // par précaution
                     int sizeInInt = (int)globMem->games[i].size; // convertir
@@ -178,11 +187,11 @@ int loadGame(char* url) {
     searchGame(&newGame);
     //return;
 	}
-		// Vérifier l'URL (a minima dans cette version)
-	if (strncmp(url, "http", 4) != 0 && strncmp(url, "www.", 4) != 0) {
-    return -1;
-  }
 
+	// Pour les demandes de téléchargement d'un nouveau jeu, vérifier l'URL (a minima dans cette version)
+	if (strncmp(url, "http", 4) != 0 && strncmp(url, "www.", 4) != 0) {
+		return -1;
+	}
 	// Simulation du téléchargement
 	int durationTotal = 10; // durée en secondes : 10 selon le CdC
 	int steps = 50; // pas à afficher pour la barre
