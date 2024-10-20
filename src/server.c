@@ -36,8 +36,9 @@ void menu() {
     // Si on décide de quitter
     if (code == 7) {
 			 printf("\n\t=== À BIENTÔT ! ===\n");
-       quit();
-       return 0; // fin du jeu (à la fin du main, on aura un return -1, jamais atteint si tout se passe bien)
+			 quit();
+			 clean();
+			 return 0; // fin du jeu (à la fin du main, on aura un return -1, jamais atteint si tout se passe bien)
     }
 
     // Initialisation de la demande

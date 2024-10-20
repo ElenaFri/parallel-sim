@@ -59,6 +59,5 @@ void freeMemory(Memory* mem) {
     for (int i=0; i < GAMES_NB; i++) {
         freeGame(&mem->games[i]);
     }
-    free(mem);
 }
 

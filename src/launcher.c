@@ -52,6 +52,8 @@ void freePlayer(Player* player) {
 // Sort, en utilisant la fonction précédente
 void quit() {
 	freePlayer(myself);
+	free(myself);
+	myself = NULL;
 }
 
 // Simule un jeu sans adversaire
