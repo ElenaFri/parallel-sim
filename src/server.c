@@ -50,6 +50,8 @@ void menu() {
     // Vérification de la condition
     if (!(code >0 && code <=7)) {
 				printf("Veuillez saisir un chiffre entre 1 et 7 !\n=> ");
+				free(name);
+				free(url);
 			  goto prompt;
     } else if (code != 2 && code != 3) { // Pour la plupart des actions, on a besoin du nom du jeu
         printf("\n\tVeuillez saisir le nom du jeu :\n=> ");

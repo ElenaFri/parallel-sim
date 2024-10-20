@@ -21,8 +21,11 @@ void showPrompt() {
 	  printf("\tQue souhaitez-vous faire ?\n");
 }
 
-// Libère la mémoire, le joueur et sort
+// Libère la mémoire
 void clean() {
-		freeMemory(globMem);
-		free(globMem);
+		if (globMem != NULL) {
+        freeMemory(globMem);
+        free(globMem);
+        globMem = NULL;
+    }
 }
