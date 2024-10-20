@@ -10,6 +10,14 @@ typedef struct {
 	bool* scores; // true si gagné, false si perdu
 } Player;
 
+typedef struct {
+	int number;
+	Game game;
+	Player player1;
+	Player player2;
+	int winner; // numéro du gagnant
+} GameSession;
+
 extern Player* myself; // doit obligatoirement être placé après la définition de la struct
 extern Player** opponents; // tableau d'adversaires possibles
 
@@ -25,8 +33,12 @@ void quit();
 // Gérer les adversaires
 void initOpponents();
 void listOpponents();
-void chooseOpponent();
+int chooseOpponent();
 void opponentsQuit();
+
+// Gérer les parties
+void initGameSession();
+void freeGameSession();
 
 // Jouer
 void playSolo(char* name);

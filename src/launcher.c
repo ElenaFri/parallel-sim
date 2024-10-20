@@ -103,8 +103,13 @@ void quit() {
 }
 
 // Choisit un adversaire parmi ceux disponibles
-void chooseOpponent() {
-
+// Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
+int chooseOpponent() {
+	int opponent_no = rand() % MAX_OPPONENTS;
+	printf("\tVotre adversaire sera tiré au sort...\n");
+	sleep(2);
+	printf("\tVous jouerez contre %s !\n", opponents[opponent_no]->name);
+	return opponent_no;
 }
 
 // Libère le tableau des adversaires
@@ -129,5 +134,6 @@ void playSolo(char* name) {
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
 void playCombat(char* name) {
+		chooseOpponent();
 
 }
