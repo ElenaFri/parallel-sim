@@ -15,6 +15,7 @@ void initRequest(int code, OpRequest* request) {
 void menu() {
     int code;
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
+    prompt:
     printf("\n1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
     printf("3 - Télécharger un nouveau jeu\n");
@@ -25,7 +26,6 @@ void menu() {
 
 	while(1) {
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
-    prompt:
     //scanf("%1s", codeStr); // déconseillé
 		if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
 			continue;
@@ -113,7 +113,7 @@ int executeRequest (OpRequest op) {
 // Termine le jeu
 void end() {
 	viewHistory();
-	printf("\n\tÀ BIENTÔT !\n");
+	printf("\n\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();
 }
