@@ -34,10 +34,8 @@ void menu() {
 
     // Si on décide de quitter
     if (code == 7) {
-			 printf("\n\tÀ BIENTÔT !\n");
-			 quit();
-			 clean();
-			 return 0; // fin du jeu (à la fin du main, on aura un return -1, jamais atteint si tout se passe bien)
+			 end();
+			 return 0;
     }
 
     // Initialisation de la demande
@@ -60,7 +58,7 @@ void menu() {
                 for (int i = 0; i < gamesOnServer; i++) {
                     if (strcmp(globMem->games[i].name, name) == 0) {
                         if (globMem->gameStatuses[i] != OP_READY) {
-                            printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
+                            printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\t", name);
                             free(name);
                             free(url);
                             goto prompt;
@@ -71,7 +69,7 @@ void menu() {
          }
     }
     // Exécution
-		if(executeRequest(request)) {
+		if(executeRequest(request) != -1) {
 			printf("\n1 - Rechercher un jeu\n");
 			printf("2 - Afficher tous les jeux disponibles\n");
 			printf("3 - Télécharger un nouveau jeu\n");
@@ -112,6 +110,13 @@ int executeRequest (OpRequest op) {
 	return 0;
 }
 
+// Termine le jeu
+void end() {
+	printf("\n\tÀ BIENTÔT !\n");
+	quit();
+	clean();
+}
+
 // Recherche un jeu par son nom passé en paramètre dans la base des données
 // Retour : -1 sur un échec, 0 en cas de succès
 int searchGame(char* name) {
@@ -132,7 +137,7 @@ int searchGame(char* name) {
 							scanf("%s", url);
 							if (loadGame(url) == -1) {
 										char c;
-                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la ligne :\n=> ");
+                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la lien :\n=> ");
                     while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
                     scanf("%c", &c);
                     if(c == '0') {
@@ -189,7 +194,6 @@ int listGames() {
     printf("| %-2d\t| %-18s | %-10s | %.2f MiO \n", i + 1, globMem->games[i].name,
                globMem->games[i].code ? "Oui" : "Non", globMem->games[i].size);
   }
-  printf("\n");
 
 	return gamesDownloaded;
 }
@@ -207,7 +211,7 @@ int loadGame(char* url) {
 	}
 
 	// Pour les demandes de téléchargement d'un nouveau jeu, vérifier l'URL (a minima dans cette version)
-	if (strncmp(url, "http", 4) != 0 && strncmp(url, "www.", 4) != 0) {
+	if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
 		return -1;
 	}
 	// Simulation du téléchargement

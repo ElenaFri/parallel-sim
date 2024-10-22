@@ -1,9 +1,12 @@
 #include "launcher.h"
 
 #define MAX_OPPONENTS 5
+#define MAX_SESSION_LENGTH 10
 
 Player* myself = NULL;
 Player** opponents = NULL;
+Session* sessions = NULL;
+int session_count = 0;
 
 // Initialise un joueur lambda
 void initPlayer(Player* player, char* newName) {
@@ -28,8 +31,8 @@ void initPlayer(Player* player, char* newName) {
 // Initialise ses adversaires
 void initOpponents() {
 	char* peopleOnServer[MAX_OPPONENTS] = {
-		"capitaine Haddock",
-		"professeur Tournesol",
+		"Capitaine Haddock",
+		"Professeur Tournesol",
 		"Milou",
 		"Bianca Castafiore",
 		"Dupont et Dupond"
@@ -106,9 +109,10 @@ void quit() {
 // Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
 int chooseOpponent() {
 	int opponent_no = rand() % MAX_OPPONENTS;
-	printf("\tVotre adversaire sera tiré au sort...\n");
-	sleep(2);
-	printf("\tVous jouerez contre %s !\n", opponents[opponent_no]->name);
+	printf("\tVotre adversaire sera tiré au sort... ");
+	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre
+	sleep(5);
+	printf("C'est %s.\n", opponents[opponent_no]->name);
 	return opponent_no;
 }
 
@@ -127,13 +131,68 @@ void opponentsQuit() {
     opponents = NULL;
 }
 
+// Crée une nouvelle session
+void initSession(char* game, char* me, char* player2) {
+    // Vérification des pointeurs
+    if (game == NULL || me == NULL) {
+        fprintf(stderr, "Erreur : des arguments NULL détectés.\n");
+        return; // ou exit(-1) selon la logique de votre programme
+    }
+
+    if (session_count >= MAX_SESSION_LENGTH) {
+        printf("\tDésolé, vous avez épuisé votre limite de jeux.\n");
+        freeAllSessions();
+        exit(-1);
+    }
+
+    // Assurez-vous de n'allouer de la mémoire qu'une seule fois
+    if (sessions == NULL) {
+        sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
+        if (sessions == NULL) {
+            fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
+            exit(-1);
+        }
+    }
+
+    // Pas besoin de vérification ici, car les pointeurs sont déjà validés en haut
+    strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game));
+    strncpy(sessions[session_count].me, me, sizeof(sessions[session_count].me));
+		if (player2 == NULL) {
+			strncpy(sessions[session_count].player2, "L'ordinateur", sizeof(sessions[session_count].player2));
+		} else {
+			strncpy(sessions[session_count].player2, player2, sizeof(sessions[session_count].player2));
+	  }
+    sessions[session_count].winner = -1;
+
+    printf("\t%s vous défie ! ", sessions[session_count].player2);
+    for (int i = 0; i < 10; i++) {
+        fflush(stdout);
+        sleep(1);
+        printf(".");
+    }
+    printf("\n");
+    session_count++;
+}
+
+// Libère toutes les parties
+void freeAllSessions() {
+		if (sessions == NULL) {
+					return;
+		}
+
+		free(sessions);
+		sessions = NULL;
+}
+
 // Simule un jeu sans adversaire
 void playSolo(char* name) {
-
+		printf("\t%s : MODE SOLO\n", name);
+		initSession(name, myself, NULL);
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
 void playCombat(char* name) {
-		chooseOpponent();
-
+		printf("\t%s : MODE COMBAT\n", name);
+		int opponent = chooseOpponent();
+		initSession(name, myself, opponents[opponent]);
 }

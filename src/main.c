@@ -14,6 +14,8 @@ int main(int argc, char *argv[]) {
 		// Jouer
 		menu();
 
-		// On ne devrait jamais se retrouver là ! (V. menu())
-		return -1;
+		// Nettoyer
+		freeAllSessions();
+
+		return 0;
 }

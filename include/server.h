@@ -19,6 +19,7 @@ typedef struct {
 void menu();
 void initRequest(int code, OpRequest* request);
 int executeRequest (OpRequest op);
+void end();
 
 // Opérations
 // Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès

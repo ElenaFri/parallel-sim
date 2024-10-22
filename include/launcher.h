@@ -11,15 +11,16 @@ typedef struct {
 } Player;
 
 typedef struct {
-	int number;
-	Game game;
-	Player player1;
-	Player player2;
-	int winner; // numéro du gagnant
-} GameSession;
+	char game[25];
+	char me[25];
+	char player2[25];
+	int winner; // numéro du gagnant, soit 0 (si c'est le joueur) ou 1 (si c'est son adversaire)
+} Session;
 
 extern Player* myself; // doit obligatoirement être placé après la définition de la struct
 extern Player** opponents; // tableau d'adversaires possibles
+extern Session* sessions; // tableau de parties
+extern int session_count; // nombre de parties
 
 /* Fonctions */
 // Initialiser un joueur & libérer la mémoire allouée pour lui
@@ -37,8 +38,8 @@ int chooseOpponent();
 void opponentsQuit();
 
 // Gérer les parties
-void initGameSession();
-void freeGameSession();
+void initSession(char* game, char* player1, char* player2);
+void freeAllSessions();
 
 // Jouer
 void playSolo(char* name);
