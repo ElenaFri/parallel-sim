@@ -18,7 +18,7 @@ void menu() {
     prompt:
     printf("\n1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
-    printf("3 - Télécharger un nouveau jeu\n");
+    printf("3 - Télécharger un jeu\n");
     printf("4 - Effacer un jeu téléchargé\n");
     printf("5 - Lancer un jeu en solo\n");
     printf("6 - Lancer un jeu en mode combat\n");

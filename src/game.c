@@ -37,7 +37,7 @@ void populate(Memory* mem) {
 	  addGame("Tetris", mem);
 	  addGame("Snake", mem);
 	  addGame("Mahjong", mem);
-	  addGame("Domino", mem);
+	  addGame("Dominos", mem);
 	  addGame("Backgammon", mem);
 	  addGame("Bataille navale", mem);
 }
