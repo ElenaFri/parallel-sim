@@ -44,10 +44,10 @@ void obtainScore();
 
 // Affichage des résultats
 void viewScore();
-void viewMyScores();
+/* À rajouter si on a le temps :
 void viewPlayerScores(char* playerName);
 void viewScoresPerGame(char* gameName);
-void viewFullSessionHistory();
+void viewHistory(); */
 
 // Jouer
 void playSolo(char* name);

@@ -201,6 +201,28 @@ void viewScore() {
 		printf("\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n");
 }
 
+// Affiche le résultat de toutes les parties enregistrées
+void viewHistory() {
+    if (session_count == 0) {
+        printf("Aucune partie à afficher.\n");
+        return;
+    }
+
+    printf("\n\tHistorique des parties :\n");
+    printf("| %3s | %-25s | %-25s | %-10s \n", "No.", "Jeu", "Adversaire", "Gagnant");
+    printf("--------------------------------------------------------------------------------\n");
+
+    for (int i = 0; i < session_count; i++) {
+        printf("| %3d | %-25s | %-25s | ", i + 1, sessions[i].game, sessions[i].player2);
+
+        if (sessions[i].winner == 0) {
+            printf("%-10s \n", sessions[i].me);
+        } else if (sessions[i].winner == 1) {
+            printf("%-10s \n", sessions[i].player2);
+        }
+    }
+}
+
 // Simule un jeu sans adversaire
 void playSolo(char* name) {
 		printf("\n========%s : MODE SOLO\n", name);

@@ -38,6 +38,9 @@ Jeu en mode combat. Il faut appuyer sur `Enter` pour obtenir le résultat :
 
 ![Résultat](screenshots/combat-mode-2.jpg)
 
+Récapitulatif des parties. S'affiche automatiquement à la fin de la session :
+![Historique](screenshots/history.jpg)
+
 ### Livrables
 
 - Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.

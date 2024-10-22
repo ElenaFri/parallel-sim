@@ -112,6 +112,7 @@ int executeRequest (OpRequest op) {
 
 // Termine le jeu
 void end() {
+	viewHistory();
 	printf("\n\tÀ BIENTÔT !\n");
 	quit();
 	clean();
@@ -137,7 +138,7 @@ int searchGame(char* name) {
 							scanf("%s", url);
 							if (loadGame(url) == -1) {
 										char c;
-                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la lien :\n=> ");
+                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la ligne :\n=> ");
                     while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
                     scanf("%c", &c);
                     if(c == '0') {
