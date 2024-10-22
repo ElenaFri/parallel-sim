@@ -132,9 +132,9 @@ void opponentsQuit() {
 }
 
 // Crée une nouvelle session
-void initSession(char* game, char* me, char* player2) {
+void initSession(char* game, char* player2) {
     // Vérification des pointeurs
-    if (game == NULL || me == NULL) {
+    if (game == NULL || myself == NULL) {
         fprintf(stderr, "Erreur : des arguments NULL détectés.\n");
         return; // ou exit(-1) selon la logique de votre programme
     }
@@ -156,7 +156,7 @@ void initSession(char* game, char* me, char* player2) {
 
     // Pas besoin de vérification ici, car les pointeurs sont déjà validés en haut
     strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game));
-    strncpy(sessions[session_count].me, me, sizeof(sessions[session_count].me));
+    strncpy(sessions[session_count].me, myself->name, sizeof(sessions[session_count].me));
 		if (player2 == NULL) {
 			strncpy(sessions[session_count].player2, "L'ordinateur", sizeof(sessions[session_count].player2));
 		} else {
@@ -184,15 +184,41 @@ void freeAllSessions() {
 		sessions = NULL;
 }
 
+// Obtient et enregistre le résultat d'une partie
+void obtainScore() {
+		int winner = rand() %2; // Si 0, c'est le joueur qui gagne, si 1, son adversaire
+		sessions[session_count-1].winner = winner;
+		// modifier les paramètres des joueurs
+}
+
+// Affiche le résultat d'une partie
+void viewScore() {
+		int winner = sessions[session_count-1].winner;
+		if(winner != -1) {
+			printf("\t\t===GAME OVER===\n");
+			if(winner == 0) {
+				printf("\t%s, vous avez gagné contre %s !\n", sessions[session_count-1].me, sessions[session_count-1].player2);
+			} else if(winner = 1) {
+				printf("\t%s vous a battu, %s.\n", sessions[session_count-1].player2, sessions[session_count-1].me);
+			}
+		} else {
+			printf("Erreur : pas de résultat pour ce jeu.\n");
+		}
+}
+
 // Simule un jeu sans adversaire
 void playSolo(char* name) {
 		printf("\t%s : MODE SOLO\n", name);
-		initSession(name, myself, NULL);
+		initSession(name, NULL);
+		obtainScore();
+		viewScore();
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
 void playCombat(char* name) {
 		printf("\t%s : MODE COMBAT\n", name);
 		int opponent = chooseOpponent();
-		initSession(name, myself, opponents[opponent]);
+		initSession(name, opponents[opponent]);
+		obtainScore();
+		viewScore();
 }

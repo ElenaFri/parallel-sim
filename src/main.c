@@ -1,3 +1,4 @@
+#include <time.h>
 #include "init.h"
 
 /* games_sim v0
@@ -5,6 +6,9 @@
  * Avec menu.
  */
 int main(int argc, char *argv[]) {
+		// Initialiser le générateur de nombres aléatoires
+		srand(time(NULL));
+
 		// Initialiser la BDD
 		initGlobalMemory();
 

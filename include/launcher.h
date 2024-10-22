@@ -38,8 +38,16 @@ int chooseOpponent();
 void opponentsQuit();
 
 // Gérer les parties
-void initSession(char* game, char* player1, char* player2);
+void initSession(char* game, char* player2);
 void freeAllSessions();
+void obtainScore();
+
+// Affichage des résultats
+void viewScore();
+void viewMyScores();
+void viewPlayerScores(char* playerName);
+void viewScoresPerGame(char* gameName);
+void viewFullSessionHistory();
 
 // Jouer
 void playSolo(char* name);

@@ -1,13 +1,10 @@
 #include <stdio.h>
-#include <time.h>
-
 #include "init.h"
 
 Memory* globMem; // Une variable globale, pour ne pas avoir à la passer partout en paramètre
 
 // Initialise la base de données des jeux
 void initGlobalMemory() {
-		srand(time(NULL));
 		globMem = calloc(1, sizeof(Memory)); // Allocation de mémoire
     if (globMem == NULL) {
         fprintf(stderr, "Erreur d'allocation de mémoire pour globMem.\n");
