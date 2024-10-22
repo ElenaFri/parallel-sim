@@ -111,7 +111,7 @@ int chooseOpponent() {
 	int opponent_no = rand() % MAX_OPPONENTS;
 	printf("\tVotre adversaire sera tiré au sort... ");
 	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre
-	sleep(5);
+	sleep(3);
 	printf("C'est %s.\n", opponents[opponent_no]->name);
 	return opponent_no;
 }
@@ -165,12 +165,6 @@ void initSession(char* game, char* player2) {
     sessions[session_count].winner = -1;
 
     printf("\t%s vous défie ! ", sessions[session_count].player2);
-    for (int i = 0; i < 10; i++) {
-        fflush(stdout);
-        sleep(1);
-        printf(".");
-    }
-    printf("\n");
     session_count++;
 }
 
@@ -195,7 +189,7 @@ void obtainScore() {
 void viewScore() {
 		int winner = sessions[session_count-1].winner;
 		if(winner != -1) {
-			printf("\t\t===GAME OVER===\n");
+			printf("========GAME OVER\n");
 			if(winner == 0) {
 				printf("\t%s, vous avez gagné contre %s !\n", sessions[session_count-1].me, sessions[session_count-1].player2);
 			} else if(winner = 1) {
@@ -204,21 +198,31 @@ void viewScore() {
 		} else {
 			printf("Erreur : pas de résultat pour ce jeu.\n");
 		}
+		printf("\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n");
 }
 
 // Simule un jeu sans adversaire
 void playSolo(char* name) {
-		printf("\t%s : MODE SOLO\n", name);
+		printf("\n========%s : MODE SOLO\n", name);
 		initSession(name, NULL);
+		for (int i = 0; i < 20; i++) {
+        fflush(stdout);
+        sleep(1); // 20 secondes au total, comme demandé par le CdC
+        printf(".");
+    }
+    printf("\n");
 		obtainScore();
 		viewScore();
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
 void playCombat(char* name) {
-		printf("\t%s : MODE COMBAT\n", name);
+		printf("\n========%s : MODE COMBAT\n", name);
 		int opponent = chooseOpponent();
 		initSession(name, opponents[opponent]);
+		printf("Appuyez pour connaître le résultat. ");
+		while (getchar() != '\n'); // pour consommer les données d'avant
+		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
 		obtainScore();
 		viewScore();
 }

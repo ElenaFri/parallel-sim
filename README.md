@@ -28,6 +28,16 @@ Affichage de tous les jeux disponibles :
 Recherche d'un jeu suivi de son téléchargement :
 ![Recherche d'un jeu sur le serveur et son téléchargement](screenshots/search-and-download.jpg)
 
+Jeu en mode solo. Il dure 20 secondes, les points marquant la progression :
+![Attente](screenshots/solo-mode-1.jpg)
+
+![Résultat](screenshots/solo-mode-2.jpg)
+
+Jeu en mode combat. Il faut appuyer sur `Enter` pour obtenir le résultat :
+![Attente](screenshots/combat-mode-1.jpg)
+
+![Résultat](screenshots/combat-mode-2.jpg)
+
 ### Livrables
 
 - Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.

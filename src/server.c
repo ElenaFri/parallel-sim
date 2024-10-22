@@ -157,7 +157,7 @@ int searchGame(char* name) {
                         }
                         globMem->games[i].code[sizeInInt] = '\0';
                         globMem->gameStatuses[i] = OP_READY;
-												printf("\t%s (%.2f MiO) téléchargé avec succès.\n\n", name, globMem->games[i].size);
+												printf("\t%s (%.2f MiO) téléchargé avec succès.\n", name, globMem->games[i].size);
 												return 0;
 										}
 							}
