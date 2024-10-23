@@ -92,7 +92,17 @@ void menu() {
         if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
 						int index = getGameIndex(name);
             if (globMem->games[index].code == NULL) {
-               printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\t", name);
+               printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
+               printf("\tVoulez-vous le télécharger ? o/n\n=> ");
+							 char resp;
+							 scanf(" %c", &resp);
+
+				       if(resp == 'o' || resp == 'O') {
+									 downloadingGame(index, name);
+									 goto execution;
+							 } else {
+									 printf("\tDans ce cas, choisissez autre chose.\n", name);
+							 }
                free(name);
                free(url);
                goto prompt;
@@ -100,6 +110,7 @@ void menu() {
          }
     }
     // Exécution
+    execution:
 		if(executeRequest(request) != -1) {
 			viewMenu();
 		}
@@ -113,7 +124,7 @@ int executeRequest (OpRequest op) {
 	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
 																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
 																		 // Il passera à OP_READY au téléchargement.
-	globMem->gameStatuses[index] = OP_RUNNING;
+	globMem->gameStatuses[index] = OP_PENDING;
 	int result;
 	switch (op.code) {
 		case 1:
@@ -198,7 +209,7 @@ int downloadingGame(int index, char* newGame) {
 int searchGame(char* name) {
 		int index = getGameIndex(name);
     if (index == -1) {
-				printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n\n");
+				printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n");
 				return -1;
 		} else if (index >= 0 && index < gamesOnServer) {
         printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
@@ -210,8 +221,8 @@ int searchGame(char* name) {
 						downloadingGame(index, name);
 				} else {
 					  printf("\t%s ne sera pas téléchargé.\n", name);
-						return -1;
 				}
+				return 0;
 		} else { // Si une autre valeur est retournée, ce n'est pas normal
 				printf("Erreur d'indexation : %d\n", index);
 				return -1;
@@ -231,8 +242,8 @@ int listGames() {
 
     // Afficher l'en-tête
     printf("\tJeux disponibles sur le serveur :\n");
-    printf("| No | Nom du jeu                | Statut               | Taille\n");
-    printf(" --------------------------------------------------------------------\n");
+    printf("| No | Nom du jeu                | Statut                    | Taille\n");
+    printf(" -------------------------------------------------------------------------\n");
 
     // Afficher le tableau
     for (int i = 0; i < gamesOnServer; i++) {
@@ -242,7 +253,7 @@ int listGames() {
         }
 
         // Afficher les détails du jeu avec un formatage convenable
-        printf("| %-2d | %-25s | %-20s | %-6.2f MiO |\n",
+        printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
             i + 1,
             globMem->games[i].name,
             statusToString(globMem->gameStatuses[i]),
@@ -284,6 +295,7 @@ float delGame(char* name) {
 		// Si le jeu a été téléchargé, libérer le code
     free(globMem->games[i].code);
     globMem->games[i].code = NULL;
+    globMem->gameStatuses[i] = OP_UNAVAILABLE;
 
     // Mettre à jour le compteur des téléchargements
     gamesDownloaded--;

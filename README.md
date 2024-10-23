@@ -1,6 +1,6 @@
 # sae-s31
 
-### Sujet
+## Sujet
 
 - Dans la version basique **v0**, une simulation de serveur de jeux qui sait :
 	- Créer une base de données (en variable globale), qui sera exploitée par la suite ;
@@ -19,6 +19,26 @@ aussi être capable d’attendre la fin d’une opération bloquante (flag == 1)
 maintenant la possibilité de parallélisation des exécutions => _threads_
 - **V2**, basée sur un ensemble de serveurs => _pipes ?_
 - **V3**, les opérations étant exécutées sur une ou plusieurs machines distantes=> _sockets_
+
+## Contrôles
+
+La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.
+
+####Explication des points du menu :
+
+1. Permet de vérifier si un jeu est bien dans la base. Attention, dans cette première version du programme, il est impératif de saisir le nom du jeu correctement, en entier et en respectant la casse. Si le jeu est disponible, le serveur propose de le télécharger dans la foulée - mais le joueur peut tout à fait refuser de le faire.
+
+2. Affiche tous les jeux enregistrées dans la base de données du serveur, y compris ceux rajoutés par le joueur pendant la session. Sont affichés pour chaque jeu son statut (converti en français : _Indisponible_, _Prêt_, _En attente_, _En cours de traitement_, _Terminé_, _Erreur_) et la taille du code en MiO.
+
+3. Permet d'ajouter et de télécharger un jeu qui n'est pas proposé directement sur le serveur. Le lien de téléchargement, ainsi que le nom du jeu sont fournis par le joueur. Des contraintes de syntaxes minimales sont à respecter en saisissant l'URL, sinon le joueur est obligé soit de recommencer la saisie, soit d'abandonner.
+
+4. Efface un jeu téléchargé. Attention, il est impossible de supprimer un jeu de la base des données depuis le menu ! Seul son code sera effacé de la mémoire.
+
+5. Lance un jeu (saisi au clavier quand demandé) en mode solo, _i.e._ contre l'ordinateur. On ne peut lancer, bien entendu, qu'un jeu qui a été téléchargé au préalable, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il suffit d'attendre la fin du jeu. Dans notre simulation, ce dernier dure 20 secondes.
+
+6. Lance un jeu (saisi au clavier quand demandé) en mode combat, _i.e._ contre un adversaire pioché au sort dans la liste des personnes présentes sur le serveur - qui sont tous des personnages de la BD éponyme. Même principe que pour le jeu en solo : le jeu doit avoir été téléchargé, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il faut appuyer sur la touche `Enter`.
+
+7. Permet de quitter le serveur. Celui-ci affiche un recapitulatif des parties jouées, les deux modes confondus (numéro de la partie, nom du jeu, adversaire, gagnant) et salue le joueur avant de couper.
 
 ## Captures d'écran
 
@@ -41,8 +61,8 @@ Jeu en mode combat. Il faut appuyer sur `Enter` pour obtenir le résultat :
 Récapitulatif des parties. S'affiche automatiquement à la fin de la session :
 ![Historique](screenshots/history.jpg)
 
-### Livrables
+## Livrables
 
 - Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.
-- V0 : après avoir peuplé la base de données (struct 'Memory'), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient.
+- **_V0_** : après avoir peuplé la base de données (struct `Memory`), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient (en utilisant la struct `OpRequest`, conformément à l'énoncé). Le code a été testé manuellement pour les fonctionnalités et avec Valgrind pour les fuites de mémoire et autres erreurs potentielles.
 

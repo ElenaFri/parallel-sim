@@ -204,7 +204,7 @@ void viewScore() {
 // Affiche le résultat de toutes les parties enregistrées
 void viewHistory() {
     if (session_count == 0) {
-        printf("Aucune partie à afficher.\n");
+        printf("\nAucune partie à afficher.\n");
         return;
     }
 
@@ -227,6 +227,8 @@ void viewHistory() {
 void playSolo(char* name) {
 		printf("\n========%s : MODE SOLO\n", name);
 		initSession(name, NULL);
+		int index = getGameIndex(name);
+    globMem->gameStatuses[index] = OP_RUNNING;
 		for (int i = 0; i < 20; i++) {
         fflush(stdout);
         sleep(1); // 20 secondes au total, comme demandé par le CdC
@@ -235,7 +237,6 @@ void playSolo(char* name) {
     printf("\n");
 		obtainScore();
 		viewScore();
-		int index = getGameIndex(name);
 		globMem->gameStatuses[index] = OP_COMPLETE;
 }
 
@@ -244,11 +245,12 @@ void playCombat(char* name) {
 		printf("\n========%s : MODE COMBAT\n", name);
 		int opponent = chooseOpponent();
 		initSession(name, opponents[opponent]);
+		int index = getGameIndex(name);
+    globMem->gameStatuses[index] = OP_RUNNING;
 		printf("Appuyez pour connaître le résultat. ");
 		while (getchar() != '\n'); // pour consommer les données d'avant
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
 		obtainScore();
 		viewScore();
-		int index = getGameIndex(name);
 		globMem->gameStatuses[index] = OP_COMPLETE;
 }
