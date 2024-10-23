@@ -27,3 +27,9 @@ int searchGame(char* name);
 int listGames();
 int loadGame(char* url);
 float delGame(char* name);
+
+// Utilitaires
+int getGameIndex(char* name);
+void viewMenu();
+void printDownloadProgress();
+int downloadingGame(int index, char* newGame);

@@ -61,3 +61,15 @@ void freeMemory(Memory* mem) {
     }
 }
 
+// Convertit un status en chaîne de caractères
+const char* statusToString(Status status) {
+    switch (status) {
+        case OP_UNAVAILABLE: return "Indisponible";
+        case OP_READY:      return  "Pret";
+        case OP_PENDING:    return  "En attente";
+        case OP_RUNNING:    return  "En cours d'execution";
+        case OP_COMPLETE:   return  "Termine";
+        case OP_FAILED:     return  "Erreur";
+        default:           return   "N/A";
+    }
+}

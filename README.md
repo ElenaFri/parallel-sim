@@ -25,7 +25,7 @@ maintenant la possibilité de parallélisation des exécutions => _threads_
 Affichage de tous les jeux disponibles :
 ![Affichage de tous les jeux disponibles](screenshots/table-view.jpg)
 
-Recherche d'un jeu suivi de son téléchargement :
+Télécharger un jeu qui est dans la base de données - ou qui n'y est pas :
 ![Recherche d'un jeu sur le serveur et son téléchargement](screenshots/search-and-download.jpg)
 
 Jeu en mode solo. Il dure 20 secondes, les points marquant la progression :

@@ -235,6 +235,8 @@ void playSolo(char* name) {
     printf("\n");
 		obtainScore();
 		viewScore();
+		int index = getGameIndex(name);
+		globMem->gameStatuses[index] = OP_COMPLETE;
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
@@ -247,4 +249,6 @@ void playCombat(char* name) {
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
 		obtainScore();
 		viewScore();
+		int index = getGameIndex(name);
+		globMem->gameStatuses[index] = OP_COMPLETE;
 }

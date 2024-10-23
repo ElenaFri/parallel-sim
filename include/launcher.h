@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h> // pour manipuler les booléens plus aisément
+#include "init.h"
 #include "server.h"
 
 /* Structures */

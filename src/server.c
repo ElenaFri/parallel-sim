@@ -11,18 +11,33 @@ void initRequest(int code, OpRequest* request) {
 	request->flag = 0;
 }
 
+// Renvoie l'indice du jeu dans le tableau
+int getGameIndex(char* name) {
+		for (int i = 0; i < gamesOnServer; i++) {
+			if (strcmp(globMem->games[i].name, name) == 0) {
+					return i;
+			}
+		}
+		return -1; // si le jeu n'a pas été trouvé
+}
+
+// Affiche les lignes du menu
+void viewMenu() {
+		printf("\n1 - Rechercher un jeu\n");
+    printf("2 - Afficher tous les jeux disponibles\n");
+    printf("3 - Télécharger un nouveau jeu\n");
+    printf("4 - Effacer un jeu téléchargé\n");
+    printf("5 - Lancer un jeu en solo\n");
+    printf("6 - Lancer un jeu en mode combat\n");
+    printf("7 - Quitter\n\t");
+}
+
 // Menu des opérations
 void menu() {
     int code;
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
     prompt:
-    printf("\n1 - Rechercher un jeu\n");
-    printf("2 - Afficher tous les jeux disponibles\n");
-    printf("3 - Télécharger un jeu\n");
-    printf("4 - Effacer un jeu téléchargé\n");
-    printf("5 - Lancer un jeu en solo\n");
-    printf("6 - Lancer un jeu en mode combat\n");
-    printf("7 - Quitter\n\t");
+    viewMenu();
 
 	while(1) {
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
@@ -49,34 +64,44 @@ void menu() {
 				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
 				free(name);
 				free(url);
+		} else if (code == 3) {
+				fetch_url:
+				printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
+				char* url [256];
+				scanf("%s", url);
+				// Vérifier l'URL (a minima dans cette version)
+				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
+						char c;
+						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
+						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
+						scanf("%c", &c);
+						if(c == 'm' || c == 'M') {
+								goto prompt;
+						} else {
+								goto fetch_url;
+						}
+				} else {
+						strncpy(request.url, url, sizeof(request.url) - 1);
+						request.url[sizeof(request.url) - 1] = '\0';
+				}
     } else if (code == 1 || code == 4 || code == 5 || code == 6) { // Pour la plupart des actions, on a besoin du nom du jeu
         printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
         scanf("%s", name);
         strncpy(request.name, name, sizeof(request.name) - 1);
         request.name[sizeof(request.name) - 1] = '\0';
         if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-                for (int i = 0; i < gamesOnServer; i++) {
-                    if (strcmp(globMem->games[i].name, name) == 0) {
-                        if (globMem->gameStatuses[i] != OP_READY) {
-                            printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\t", name);
-                            free(name);
-                            free(url);
-                            goto prompt;
-                        }
-                        break;
-                    }
-                }
+						int index = getGameIndex(name);
+            if (globMem->games[index].code == NULL) {
+               printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\t", name);
+               free(name);
+               free(url);
+               goto prompt;
+            }
          }
     }
     // Exécution
 		if(executeRequest(request) != -1) {
-			printf("\n1 - Rechercher un jeu\n");
-			printf("2 - Afficher tous les jeux disponibles\n");
-			printf("3 - Télécharger un nouveau jeu\n");
-			printf("4 - Effacer un jeu téléchargé\n");
-			printf("5 - Lancer un jeu en solo\n");
-			printf("6 - Lancer un jeu en mode combat\n");
-			printf("7 - Quitter\n\t");
+			viewMenu();
 		}
     free(name);
 		free(url);
@@ -85,18 +110,23 @@ void menu() {
 
 // Exécute la demande d'opération passée en paramètre
 int executeRequest (OpRequest op) {
+	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
+																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
+																		 // Il passera à OP_READY au téléchargement.
+	globMem->gameStatuses[index] = OP_RUNNING;
+	int result;
 	switch (op.code) {
 		case 1:
-			searchGame(op.name);
+			result = searchGame(op.name);
 			break;
 		case 2:
-			listGames();
+			result = listGames();
 			break;
 		case 3:
-			loadGame(op.url);
+			result = loadGame(op.url);
 			break;
 		case 4:
-			delGame(op.name);
+			result = delGame(op.name);
 			break;
 		case 5:
 			playSolo(op.name);
@@ -107,6 +137,11 @@ int executeRequest (OpRequest op) {
 		default:
 			return -1;
 	}
+
+	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
+		globMem->gameStatuses[index] = OP_FAILED;
+	}
+
 	return 0;
 }
 
@@ -118,148 +153,141 @@ void end() {
 	clean();
 }
 
+// Simule la barre de chargement
+void printDownloadProgress() {
+		int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges
+		int steps = 50; // pas à afficher pour la barre
+		int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
+		printf("\t[");
+		fflush(stdout); // S'assurer que le buffer est vidé pour un affichage immédiat
+		for (int i = 0; i <= steps; i++) {
+			printf("#");
+			fflush(stdout);
+			usleep(durationStep); // usleep() permet une temporisation plus précise
+		}
+		printf("]\n");
+}
+
+// Simule le téléchargement d'un jeu et son enregistrement en tant que téléchargé, à partir de
+// son index
+// Renvoie -1 si erreur, 0 si tout s'est bien passé
+int downloadingGame(int index, char* newGame) {
+		free(globMem->games[index].code); // par précaution
+    int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
+    globMem->games[index].code = malloc(sizeInInt + 1);
+    if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
+				// ..modifier le statut du jeu téléchargé
+				globMem->gameStatuses[index] = OP_READY;
+        // ..remplir code avec '*' selon la taille en Mo
+        for (int j = 0; j < sizeInInt; j++) {
+            globMem->games[index].code[j] = '*';
+        }
+        globMem->games[index].code[sizeInInt] = '\0';
+				// ..afficher la barre de téléchargement
+				printDownloadProgress();
+				printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
+				return 0;
+		} else {
+				printf("Erreur : problème d'allocation\n");
+				return -1;
+		}
+}
+
 // Recherche un jeu par son nom passé en paramètre dans la base des données
 // Retour : -1 sur un échec, 0 en cas de succès
 int searchGame(char* name) {
-	for (int i = 0; i < gamesOnServer; i++) {
-        if (strcmp(globMem->games[i].name, name) != 0) {
-					continue;
+		int index = getGameIndex(name);
+    if (index == -1) {
+				printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n\n");
+				return -1;
+		} else if (index >= 0 && index < gamesOnServer) {
+        printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
+        printf("\tTélécharger ? o/n\n=> ");
+				char resp;
+				scanf(" %c", &resp);
+
+				if(resp == 'o' || resp == 'O') {
+						downloadingGame(index, name);
+				} else {
+					  printf("\t%s ne sera pas téléchargé.\n", name);
+						return -1;
 				}
-            printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
-            printf("\tTélécharger ? o/n\n=> ");
-
-						char resp;
-						scanf(" %c", &resp);
-
-						if(resp == 'o' || resp == 'O') {
-							url:
-							printf("\tVeuillez saisir le lien de téléchargement :\n=> ");
-							char* url [256];
-							scanf("%s", url);
-							if (loadGame(url) == -1) {
-										char c;
-                    printf("\tURL incorrect. Si vous renoncez, tapez 0 pour retourner au menu, sinon passez à la ligne :\n=> ");
-                    while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
-                    scanf("%c", &c);
-                    if(c == '0') {
-											return -1;
-										} else {
-											freeGame(&globMem->games[i]);
-											goto url;
-										}
-              } else {
-										free(globMem->games[i].code); // par précaution
-                    int sizeInInt = (int)globMem->games[i].size; // convertir
-                    globMem->games[i].code = malloc(sizeInInt + 1);
-                    if (globMem->games[i].code) { //Si l'allocation a réussi...
-                        // ..remplir code avec '*' selon la taille en Mo
-                        for (int j = 0; j < sizeInInt; j++) {
-                            globMem->games[i].code[j] = '*';
-                        }
-                        globMem->games[i].code[sizeInInt] = '\0';
-                        globMem->gameStatuses[i] = OP_READY;
-												printf("\t%s (%.2f MiO) téléchargé avec succès.\n", name, globMem->games[i].size);
-												return 0;
-										}
-							}
-						} else {
-							printf("\t%s ne sera pas téléchargé.\n", name);
-							return -1;
-						}
-  }
-	printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n\n");
-  return -1;
+		} else { // Si une autre valeur est retournée, ce n'est pas normal
+				printf("Erreur d'indexation : %d\n", index);
+				return -1;
+		}
 }
 
 // Affiche la liste des jeux disponibles, téléchargés ou pas
 // Retour : -1 sur un échec, nombre de jeux téléchargés en cas de succès
 int listGames() {
-	// Vérifier le nombre de jeux disponibles
-	printf("\n\tLecture de la base de données...\n");
-	sleep(1); // temporisation demandée
-	if (gamesOnServer == 0) {
-		printf("\tAucun jeu disponible.\n");
-		return -1;
-	}
-
-	// Afficher l'en-tête
-	printf("\tJeux disponibles sur le serveur :\n");
-  printf("| No\t| Nom                | Téléchargé | Taille     \n");
-  printf(" ------------------------------------------------------\n");
-
-  // Afficher le tableau
-  for (int i = 0; i < gamesOnServer; i++) {
-		if (globMem->games[i].code != NULL) {
-        gamesDownloaded++;
+	  // Vérifier le nombre de jeux disponibles
+    printf("\n\tLecture de la base de données...\n");
+    sleep(1); // Temporisation demandée
+    if (gamesOnServer == 0) {
+        printf("\tAucun jeu disponible.\n");
+        return -1;
     }
-    printf("| %-2d\t| %-18s | %-10s | %.2f MiO \n", i + 1, globMem->games[i].name,
-               globMem->games[i].code ? "Oui" : "Non", globMem->games[i].size);
-  }
 
-	return gamesDownloaded;
+    // Afficher l'en-tête
+    printf("\tJeux disponibles sur le serveur :\n");
+    printf("| No | Nom du jeu                | Statut               | Taille\n");
+    printf(" --------------------------------------------------------------------\n");
+
+    // Afficher le tableau
+    for (int i = 0; i < gamesOnServer; i++) {
+        // Compter les jeux téléchargés
+        if (globMem->games[i].code != NULL) {
+            gamesDownloaded++;
+        }
+
+        // Afficher les détails du jeu avec un formatage convenable
+        printf("| %-2d | %-25s | %-20s | %-6.2f MiO |\n",
+            i + 1,
+            globMem->games[i].name,
+            statusToString(globMem->gameStatuses[i]),
+            globMem->games[i].size);
+    }
+    return gamesDownloaded;
 }
 
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
+// À corriger : mettre la contrainte unique sur le nom du jeu.
 int loadGame(char* url) {
-  // Si cette fonction n'a pas été appelée lors de la recherche d'un jeu, demander le nom du jeu à l'utilisateur et l'ajouter à la base, avant de télécharger.
-	if (url == NULL || url[0] == '\0') {
-		char newGame[25];
-		printf("\n\tComment s'appelle ce jeu?\n=> ");
-		scanf("%s", &newGame);
-    addGame(&newGame, globMem);
-    searchGame(&newGame);
-	}
+		if (url != NULL) {
+				char newGame[25];
+				int i = gamesOnServer;
+				printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
+				scanf("%s", &newGame);
 
-	// Pour les demandes de téléchargement d'un nouveau jeu, vérifier l'URL (a minima dans cette version)
-	if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
+				addGame(&newGame, globMem);
+				printf("\tTéléchargement depuis %s...\n", url);
+				downloadingGame(i, newGame);
+				return gamesOnServer;
+		}
 		return -1;
-	}
-	// Simulation du téléchargement
-	int durationTotal = 10; // durée en secondes : 10 selon le CdC
-	int steps = 50; // pas à afficher pour la barre
-	int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
-
-	printf("\tTéléchargement depuis %s...\n", url);
-
-	// Simuler la barre de chargement
-	printf("\t[");
-  fflush(stdout); // S'assurer que le buffer est vidé pour un affichage immédiat
-  for (int i = 0; i <= steps; i++) {
-		printf("#");
-		fflush(stdout);
-    usleep(durationStep); // usleep() permet une temporisation plus précise
-  }
-  printf("]\n");
-
-	return 0; // à corriger
 }
 
 // Supprime le jeu donné par son nom de la base de données
 // Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
 float delGame(char* name) {
-	printf("\tTentative de suppression du code...\n");
-	sleep(2); // temporisation demandée
-	for (int i = 0; i < GAMES_NB; i++) {
-		if (strcmp(globMem->games[i].name, name) == 0) {
-			if (globMem->games[i].code == NULL) {
+		printf("\tTentative de suppression du code...\n");
+		sleep(2); // temporisation demandée
+
+		int i = getGameIndex(name);
+		if (globMem->games[i].code == NULL) {
 				printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
-					return -1;
-				}
+				return -1;
+		}
 
-			// Si le jeu a été téléchargé, libérer le code
-      free(globMem->games[i].code);
-      globMem->games[i].code = NULL;
+		// Si le jeu a été téléchargé, libérer le code
+    free(globMem->games[i].code);
+    globMem->games[i].code = NULL;
 
-      // Mettre à jour le compteur des téléchargements
-      gamesDownloaded--;
+    // Mettre à jour le compteur des téléchargements
+    gamesDownloaded--;
 
-      printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
-      return globMem->games[i].size;
-  }
-}
-
-  // Si on a terminé la boucle sans trouver le jeu
-  printf("\t%s n'est pas sur le serveur.\n", name);
-  return -1;
+    printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
+    return globMem->games[i].size;
 }

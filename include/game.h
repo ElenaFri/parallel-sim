@@ -16,12 +16,12 @@ typedef struct {
 } Game;
 
 typedef enum {
-	OP_UNAVAILABLE, // Si le jeu n'a pas encore été téléchargé
-	OP_READY,	// Téléchargé mais en standby
-	OP_PENDING, // En file d'attente
-	OP_RUNNING, // En cours d'exécution
-	OP_COMPLETE, // Terminé sans erreur(s)
-	OP_FAILED // Terminé avec erreur(s)
+	OP_UNAVAILABLE, // 0 = Si le jeu n'a pas encore été téléchargé
+	OP_READY,	// 1 = Téléchargé mais en standby
+	OP_PENDING, // 2 = En file d'attente
+	OP_RUNNING, // 3 = En cours d'exécution
+	OP_COMPLETE, // 4 = Terminé sans erreur(s)
+	OP_FAILED // 5 = Terminé avec erreur(s)
 } Status;
 
 typedef struct {
@@ -38,4 +38,6 @@ void freeGame(Game* game);
 void addGame(char* name, Memory* mem);
 void populate(Memory* mem);
 void freeMemory(Memory* mem);
+// Convertit les statuts (numériques) en chaîne de caractères
+const char* statusToString(Status status);
 
