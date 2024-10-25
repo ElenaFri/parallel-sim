@@ -12,13 +12,26 @@
 - Pour les versions de v1 à v3, le client impose une exécution des opération **en parallèle** :
 	- Limiter la consommation de mémoire ;
 	- Réduire au maximum les temps d'exécution.
-- V1, monolithique :
-	- **v1.1** : le serveur doit pouvoir lancer des opérations non bloquantes (flag == 0) en parallèle mais
-aussi être capable d’attendre la fin d’une opération bloquante (flag == 1) => _forks_
-	- **v1.2** : le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en
-maintenant la possibilité de parallélisation des exécutions => _threads_
-- **V2**, basée sur un ensemble de serveurs => _pipes ?_
+- **V1**, monolithique :
+	- **v1.1** : le serveur doit pouvoir lancer des opérations non bloquantes (flag == 0) en parallèle mais aussi être capable d’attendre la fin d’une opération bloquante (flag == 1) => _forks_
+	- **v1.2** : le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en maintenant la possibilité de parallélisation des exécutions => _threads_
+- **V2**, basée sur un ensemble de serveurs => _exec()_, puis _pipes_
+	- **v2.1** : Chaque serveur est spécialisé dans une opération (un serveur CombatServ, un serveur Jeu-Serv...) avec des codes différents du coup : le serveur principal, qui ne contient plus le code correspondant aux opérations, devra lancer le serveur dédié à chaque exécution d’une opération en lui transférant les arguments de celle-ci dont le code du jeu si nécessaire.
+	- **v2.2** : Les serveurs dédiés sont toujours actifs : le serveur principal va juste leur transférer les arguments des opérations à exécuter.
 - **V3**, les opérations étant exécutées sur une ou plusieurs machines distantes=> _sockets_
+
+### Compléments apportés par PG le 25/10
+
+- Faire les versions séparément (une branche par version).
+- La configuration du fork est limitée pour **vl.1** : rien n'est changé dans la base de données par le fils, par définition. Solutions :
+	- utiliser le retour du fils (avec l' _exit_).
+	- pipes, éventuellement... mais c'est compliqué à synchroniser.
+- Pour l'instant, on ne sait pas partager la base de données, mais on pourra par la suite du cours. Les quatre premières opérations seront donc toujours réalisées par le serveur principal. L'utilisateur ne parle qu'au serveur principal.
+- Si on considère que le serveur principal ne fait que recevoir des ordres : utiliser _wait()_ (mieux encore, _waitpid)_ si l'opération est bloquante (i.e. quand on attend un résultat), sinon rien.
+- Dans la **v1.2** : les threads permettent de résoudre le pb de la mémoire partagée, car ils partagent le même espace d'adressage. Mais chercher la petite bête... (s'il y a bcp de joueurs, p.ex.)
+- Dans la **v2.1** : un _execv()_ avec les bons paramètres (i.e. le jeu complet en paramètre), car le code n'est plus recopié comme c'était le cas du _fork()_. Penser aussi aux pipes nommés, si on arrive à les mettre en place ici.
+- Dans la **v2.2** : lancer les serveurs une fois pour toutes, en utilisant des pipes qui se parlent.
+- Pour l'instant, on ne touche pas à la **v3**, qui sera à faire avec des sockets.
 
 ## Contrôles
 
