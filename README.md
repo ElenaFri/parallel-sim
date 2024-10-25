@@ -2,23 +2,13 @@
 
 ## Sujet
 
-- Dans la version basique **v0**, une simulation de serveur de jeux qui sait :
+Dans cette version basique **v0**, nous proposons une simulation de serveur de jeux qui sait :
 	- Créer une base de données (en variable globale), qui sera exploitée par la suite ;
 	- Consulter cette base soit pour
 		- afficher la liste intégrale des jeux disponibles, ou pour
 		- télécharger un ou plusieurs jeux proposés, un par un ;
-	- Effacer le jeu téléchargé - sans pour autant toucher à la base de données créée au lancement du serveur ;
+	- Effacer le jeu téléchargé - sans pour autant toucher à la base de données créé au lancement du serveur ;
 	- Lancer un jeu téléchargé, pour jouer en solo ou contre un autre joueur.
-- Pour les versions de v1 à v3, le client impose une exécution des opération **en parallèle** :
-	- Limiter la consommation de mémoire ;
-	- Réduire au maximum les temps d'exécution.
-- V1, monolithique :
-	- **v1.1** : le serveur doit pouvoir lancer des opérations non bloquantes (flag == 0) en parallèle mais
-aussi être capable d’attendre la fin d’une opération bloquante (flag == 1) => _forks_
-	- **v1.2** : le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en
-maintenant la possibilité de parallélisation des exécutions => _threads_
-- **V2**, basée sur un ensemble de serveurs => _pipes ?_
-- **V3**, les opérations étant exécutées sur une ou plusieurs machines distantes=> _sockets_
 
 ## Contrôles
 
