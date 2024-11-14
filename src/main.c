@@ -1,9 +1,10 @@
 #include <time.h>
 #include "init.h"
 
-/* games_sim v0
- * Simulation basique d'un serveur de jeux.
+/* games_sim v1.1
+ * Simulation monolithique d'un serveur de jeux.
  * Avec menu.
+ * Exécution des opérations en parallèle.
  */
 int main(int argc, char *argv[]) {
 		// Initialiser le générateur de nombres aléatoires

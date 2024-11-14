@@ -11,7 +11,7 @@ typedef struct {
 					// 4-suppression, 5-simulation solo, 6-simulation combat
 	char name[25];
 	char url[200]; // Adresse de téléchargement
-	int flag; // 0 par défaut ; contiendra des informations sur la demande elle-même
+	int flag; // 1 si opération bloquante, 0 si opération non bloquante
 } OpRequest;
 
 /* Fonctions */
