@@ -8,7 +8,11 @@ void initRequest(int code, OpRequest* request) {
 	request->code = code;
 	request->name[0] = '\0';
 	request->url[0] = '\0';
-	request->flag = 0;
+	if (code == 5 || code == 6) {
+		request->flag = 0;
+	} else {
+		request->flag = 1;
+	}
 }
 
 // Renvoie l'indice du jeu dans le tableau
@@ -126,31 +130,50 @@ int executeRequest (OpRequest op) {
 																		 // Il passera à OP_READY au téléchargement.
 	globMem->gameStatuses[index] = OP_PENDING;
 	int result;
-	switch (op.code) {
-		case 1:
-			result = searchGame(op.name);
-			break;
-		case 2:
-			result = listGames();
-			break;
-		case 3:
-			result = loadGame(op.url);
-			break;
-		case 4:
-			result = delGame(op.name);
-			break;
-		case 5:
-			playSolo(op.name);
-			break;
-		case 6:
-			playCombat(op.name);
-			break;
-		default:
-			return -1;
+	if (op.flag == 0) { // Opération non bloquante
+		int pid = fork();
+        if (pid < 0) {
+           perror("Fork failed");
+           globMem->gameStatuses[index] = OP_FAILED; // En cas d'erreur, mettre l'état à OP_FAILED
+           return -1;
+        } else if (pid == 0) {
+			// Processus fils
+			printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
+			if (op.code == 5) {
+				playSolo(op.name);
+			} else if (op.code == 6) {
+				playCombat(op.name);
+			}
+			printf("\n\t[Je suis le fils. J'ai terminé, je quitte.]\n");
+			exit(0); // Terminez le processus fils
+        } else {
+			// Processus père
+			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils.]\n");
+			globMem->gameStatuses[index] = OP_RUNNING;
+        }
+	} else { // Opération bloquante
+		switch (op.code) {
+			case 1:
+				result = searchGame(op.name);
+				break;
+			case 2:
+				result = listGames();
+				break;
+			case 3:
+				result = loadGame(op.url);
+				break;
+			case 4:
+				result = delGame(op.name);
+				break;
+			default:
+				return -1;
+		}
 	}
 
 	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
 		globMem->gameStatuses[index] = OP_FAILED;
+	} else {
+		globMem->gameStatuses[index] = OP_COMPLETE;
 	}
 
 	return 0;
@@ -183,7 +206,7 @@ void printDownloadProgress() {
 // son index
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
 int downloadingGame(int index, char* newGame) {
-		free(globMem->games[index].code); // par précaution
+	free(globMem->games[index].code); // par précaution
     int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
     globMem->games[index].code = malloc(sizeInInt + 1);
     if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
@@ -242,7 +265,7 @@ int listGames() {
 
     // Afficher l'en-tête
     printf("\tJeux disponibles sur le serveur :\n");
-    printf("| No | Nom du jeu                | Statut                    | Taille\n");
+    printf("| N° | Nom du jeu                | Statut                    | Taille     |\n");
     printf(" -------------------------------------------------------------------------\n");
 
     // Afficher le tableau

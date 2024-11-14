@@ -228,16 +228,14 @@ void playSolo(char* name) {
 		printf("\n========%s : MODE SOLO\n", name);
 		initSession(name, NULL);
 		int index = getGameIndex(name);
-    globMem->gameStatuses[index] = OP_RUNNING;
 		for (int i = 0; i < 20; i++) {
-        fflush(stdout);
-        sleep(1); // 20 secondes au total, comme demandé par le CdC
-        printf(".");
-    }
-    printf("\n");
+			fflush(stdout);
+			sleep(1); // 20 secondes au total, comme demandé par le CdC
+			printf(".");
+		}
+		printf("\n");
 		obtainScore();
 		viewScore();
-		globMem->gameStatuses[index] = OP_COMPLETE;
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
@@ -246,11 +244,9 @@ void playCombat(char* name) {
 		int opponent = chooseOpponent();
 		initSession(name, opponents[opponent]);
 		int index = getGameIndex(name);
-    globMem->gameStatuses[index] = OP_RUNNING;
 		printf("Appuyez pour connaître le résultat. ");
 		while (getchar() != '\n'); // pour consommer les données d'avant
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
 		obtainScore();
 		viewScore();
-		globMem->gameStatuses[index] = OP_COMPLETE;
 }
