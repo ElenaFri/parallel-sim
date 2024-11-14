@@ -144,11 +144,11 @@ int executeRequest (OpRequest op) {
 			} else if (op.code == 6) {
 				playCombat(op.name);
 			}
-			printf("\n\t[Je suis le fils. J'ai terminé, je quitte.]\n");
+			printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]\n\t");
 			exit(0); // Terminez le processus fils
         } else {
 			// Processus père
-			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils.]\n");
+			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Je réaffiche le menu pour vous.]\n");
 			globMem->gameStatuses[index] = OP_RUNNING;
         }
 	} else { // Opération bloquante
