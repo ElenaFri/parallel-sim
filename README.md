@@ -8,7 +8,9 @@ Vous êtes au point de départ : en effet, la branche `main` ne contient que la 
 
 ### Version 0, de base
 
-Dans la version basique **v0**, une simulation de serveur de jeux qui sait :
+#### v0 : branche v_0_base
+
+Cette simulation sait effectuer les opérations suivantes :
 
 - Créer une base de données (en variable globale), qui sera exploitée par la suite ;
 - Consulter cette base soit pour
