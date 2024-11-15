@@ -11,7 +11,7 @@ void initGlobalMemory() {
         exit(-1);
     }
 		populate(globMem);
-		printf("\tBase de données créée.\n\t%d jeux sont à votre disposition.\n", gamesOnServer);
+		printf("\n\t[Je suis le serveur. Je n'ai pas de fils pour l'instant.]\n\n\tBase de données créée.\n\t%d jeux sont à votre disposition.\n", gamesOnServer);
 }
 
 // Afficher l'entête du menu

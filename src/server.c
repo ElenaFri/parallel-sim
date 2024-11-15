@@ -139,6 +139,7 @@ int executeRequest (OpRequest op) {
         } else if (pid == 0) {
 			// Processus fils
 			printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
+			srand(time(NULL));
 			if (op.code == 5) {
 				playSolo(op.name);
 			} else if (op.code == 6) {
@@ -148,10 +149,9 @@ int executeRequest (OpRequest op) {
 			exit(0); // Terminez le processus fils
         } else {
 			// Processus père
-			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Je réaffiche le menu pour vous.]\n");
+			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réaffiche le menu pour vous.]\n");
 			globMem->gameStatuses[index] = OP_RUNNING;
 			printf("\033[?25l"); // Masquer le curseur
-			fflush(stdout); // Forcer à afficher immédiatement
         }
 	} else { // Opération bloquante
 		switch (op.code) {
