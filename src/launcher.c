@@ -73,7 +73,7 @@ void enterServer() {
         exit(-1);
     }
 	initPlayer(myself, "Tintin");
-	printf("\n\tBIENVENU, %s !\n", myself->name);
+	printf("\n\tBIENVENUE, %s !\n", myself->name);
 	initOpponents();
 	printf("\tSONT ÉGALEMENT SUR LE SERVEUR :");
 	listOpponents();
@@ -244,9 +244,11 @@ void playCombat(char* name) {
 		int opponent = chooseOpponent();
 		initSession(name, opponents[opponent]);
 		int index = getGameIndex(name);
-		printf("Appuyez pour connaître le résultat. ");
+		printf("Appuyez deux fois pour connaître le résultat.");
+		printf("\033[1A"); // pour éviter le saut d'une ligne (échappement ANSI)
 		while (getchar() != '\n'); // pour consommer les données d'avant
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
+		printf("\033[?25h"); // réafficher le curseur caché pour le père (béquille...)
 		obtainScore();
 		viewScore();
 }

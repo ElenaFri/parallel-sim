@@ -150,6 +150,8 @@ int executeRequest (OpRequest op) {
 			// Processus père
 			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Je réaffiche le menu pour vous.]\n");
 			globMem->gameStatuses[index] = OP_RUNNING;
+			printf("\033[?25l"); // Masquer le curseur
+			fflush(stdout); // Forcer à afficher immédiatement
         }
 	} else { // Opération bloquante
 		switch (op.code) {
@@ -169,7 +171,6 @@ int executeRequest (OpRequest op) {
 				return -1;
 		}
 	}
-
 	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
 		globMem->gameStatuses[index] = OP_FAILED;
 	} else {
