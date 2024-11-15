@@ -3,12 +3,13 @@
 ## Sujet
 
 Dans cette version basique **v0**, nous proposons une simulation de serveur de jeux qui sait :
-	- Créer une base de données (en variable globale), qui sera exploitée par la suite ;
-	- Consulter cette base soit pour
-		- afficher la liste intégrale des jeux disponibles, ou pour
-		- télécharger un ou plusieurs jeux proposés, un par un ;
-	- Effacer le jeu téléchargé - sans pour autant toucher à la base de données créé au lancement du serveur ;
-	- Lancer un jeu téléchargé, pour jouer en solo ou contre un autre joueur.
+
+- Créer une base de données (en variable globale), qui sera exploitée par la suite ;
+- Consulter cette base soit pour
+	- afficher la liste intégrale des jeux disponibles, ou pour
+	- télécharger un ou plusieurs jeux proposés, un par un ;
+- Effacer le jeu téléchargé - sans pour autant toucher à la base de données créé au lancement du serveur ;
+- Lancer un jeu téléchargé, pour jouer en solo ou contre un autre joueur.
 
 ## Contrôles
 
@@ -54,5 +55,5 @@ Récapitulatif des parties. S'affiche automatiquement à la fin de la session :
 ## Livrables
 
 - Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.
-- **_V0_** : après avoir peuplé la base de données (struct `Memory`), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient (en utilisant la struct `OpRequest`, conformément à l'énoncé). Le code a été testé manuellement pour les fonctionnalités et avec Valgrind pour les fuites de mémoire et autres erreurs potentielles.
+- Après avoir peuplé la base de données (struct `Memory`), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient (en utilisant la struct `OpRequest`, conformément à l'énoncé). Le code a été testé manuellement pour les fonctionnalités et avec Valgrind pour les fuites de mémoire et autres erreurs potentielles.
 
