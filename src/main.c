@@ -5,7 +5,7 @@
  * Simulation basique d'un serveur de jeux.
  * Avec menu.
  */
-int main(int argc, char *argv[]) {
+int main() {
 		// Initialiser le générateur de nombres aléatoires
 		srand(time(NULL));
 

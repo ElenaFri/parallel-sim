@@ -23,7 +23,7 @@ int getGameIndex(char* name) {
 
 // Affiche les lignes du menu
 void viewMenu() {
-		printf("\n1 - Rechercher un jeu\n");
+	printf("\n1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
     printf("3 - Télécharger un nouveau jeu\n");
     printf("4 - Effacer un jeu téléchargé\n");
@@ -50,7 +50,7 @@ void menu() {
     // Si on décide de quitter
     if (code == 7) {
 			 end();
-			 return 0;
+			 return;
     }
 
     // Initialisation de la demande
@@ -67,7 +67,7 @@ void menu() {
 		} else if (code == 3) {
 				fetch_url:
 				printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
-				char* url [256];
+				char url [256];
 				scanf("%s", url);
 				// Vérifier l'URL (a minima dans cette version)
 				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
@@ -101,7 +101,7 @@ void menu() {
 									 downloadingGame(index, name);
 									 goto execution;
 							 } else {
-									 printf("\tDans ce cas, choisissez autre chose.\n", name);
+									 printf("\tDans ce cas, choisissez autre chose.\n");
 							 }
                free(name);
                free(url);
@@ -125,7 +125,7 @@ int executeRequest (OpRequest op) {
 																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
 																		 // Il passera à OP_READY au téléchargement.
 	globMem->gameStatuses[index] = OP_PENDING;
-	int result;
+	int result = 0;
 	switch (op.code) {
 		case 1:
 			result = searchGame(op.name);
@@ -146,7 +146,8 @@ int executeRequest (OpRequest op) {
 			playCombat(op.name);
 			break;
 		default:
-			return -1;
+			result = -1;
+			break;
 	}
 
 	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
@@ -270,9 +271,9 @@ int loadGame(char* url) {
 				char newGame[25];
 				int i = gamesOnServer;
 				printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
-				scanf("%s", &newGame);
+				scanf("%s", newGame);
 
-				addGame(&newGame, globMem);
+				addGame(newGame, globMem);
 				printf("\tTéléchargement depuis %s...\n", url);
 				downloadingGame(i, newGame);
 				return gamesOnServer;
