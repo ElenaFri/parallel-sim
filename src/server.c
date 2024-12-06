@@ -35,7 +35,7 @@ void viewMenu() {
 // Menu des opérations
 void menu() {
     int code;
-    char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
+    char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
     prompt:
     viewMenu();
     
