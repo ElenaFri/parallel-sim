@@ -2,6 +2,8 @@
 
 #include "game.h"
 
+#define DEBUG printf("debug: %s %d\n", __func__, __LINE__);
+
 extern Memory* globMem;
 
 // À faire avant le commencer

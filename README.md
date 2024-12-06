@@ -49,6 +49,7 @@ _À fournir_
 
 ## Livrables
 
-- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`.La branche introduite par ce README.md s'appelle `v_1_1_mono_fork`.
+- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31` .La branche introduite par ce README.md s'appelle `v_1_1_mono_fork`.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 
+La liste exhaustive des branches est fournie sur `main`.

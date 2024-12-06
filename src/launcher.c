@@ -154,14 +154,20 @@ void initSession(char* game, char* player2) {
         }
     }
 
-    // Pas besoin de vérification ici, car les pointeurs sont déjà validés en haut
-    strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game));
-    strncpy(sessions[session_count].me, myself->name, sizeof(sessions[session_count].me));
-		if (player2 == NULL) {
-			strncpy(sessions[session_count].player2, "L'ordinateur", sizeof(sessions[session_count].player2));
-		} else {
-			strncpy(sessions[session_count].player2, player2, sizeof(sessions[session_count].player2));
-	  }
+    // Copie sécurisée pour éviter les problèmes de truncation
+    strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game) - 1);
+    sessions[session_count].game[sizeof(sessions[session_count].game) - 1] = '\0'; // S'assurer que la chaîne est terminée
+
+    strncpy(sessions[session_count].me, myself->name, sizeof(sessions[session_count].me) - 1);
+    sessions[session_count].me[sizeof(sessions[session_count].me) - 1] = '\0'; // S'assurer que la chaîne est terminée
+
+    if (player2 == NULL) {
+        strncpy(sessions[session_count].player2, "L'ordinateur", sizeof(sessions[session_count].player2) - 1);
+    } else {
+        strncpy(sessions[session_count].player2, player2, sizeof(sessions[session_count].player2) - 1);
+    }
+    sessions[session_count].player2[sizeof(sessions[session_count].player2) - 1] = '\0'; // S'assurer que la chaîne est terminée
+
     sessions[session_count].winner = -1;
 
     printf("\t%s vous défie ! ", sessions[session_count].player2);
@@ -192,7 +198,7 @@ void viewScore() {
 			printf("========GAME OVER\n");
 			if(winner == 0) {
 				printf("\t%s, vous avez gagné contre %s !\n", sessions[session_count-1].me, sessions[session_count-1].player2);
-			} else if(winner = 1) {
+			} else {
 				printf("\t%s vous a battu, %s.\n", sessions[session_count-1].player2, sessions[session_count-1].me);
 			}
 		} else {
@@ -242,10 +248,12 @@ void playSolo(char* name) {
 void playCombat(char* name) {
 		printf("\n========%s : MODE COMBAT\n", name);
 		int opponent = chooseOpponent();
-		initSession(name, opponents[opponent]);
+		initSession(name, opponents[opponent]->name);
 		int index = getGameIndex(name);
+
 		printf("Appuyez deux fois pour connaître le résultat.");
 		printf("\033[1A"); // pour éviter le saut d'une ligne (échappement ANSI)
+		
 		while (getchar() != '\n'); // pour consommer les données d'avant
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
 		printf("\033[?25h"); // réafficher le curseur caché pour le père (béquille...)

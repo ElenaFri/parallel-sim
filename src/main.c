@@ -6,7 +6,7 @@
  * Avec menu.
  * Exécution des opérations en parallèle.
  */
-int main(int argc, char *argv[]) {
+int main() {
 		// Initialiser le générateur de nombres aléatoires
 		srand(time(NULL));
 
