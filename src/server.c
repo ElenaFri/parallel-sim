@@ -38,29 +38,29 @@ void menu() {
     char codeStr[3]; // pour un chiffre de 1 à 7 + '\0'
     prompt:
     viewMenu();
-
+    
 	while(1) {
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
-    //scanf("%1s", codeStr); // déconseillé
-		if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
-			continue;
-		}
-    code = atoi(codeStr);
+		scanf("%1s", codeStr); // déconseillé mais...
+		//if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
+			//continue;
+		//}
+		code = atoi(codeStr);
 
-    // Si on décide de quitter
-    if (code == 7) {
+		// Si on décide de quitter
+		if (code == 7) {
 			 end();
 			 return;
-    }
+		}
 
-    // Initialisation de la demande
-    char* name = malloc(25 * sizeof(char));
-    char* url = calloc(200, sizeof(char));
-    OpRequest request;
-    initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
+		// Initialisation de la demande
+		char* name = malloc(25 * sizeof(char));
+		char* url = calloc(200, sizeof(char));
+		OpRequest request;
+		initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
 
-    // Vérifications
-    if (!(code >=0 && code <=7)) {
+		// Vérifications
+		if (!(code >=0 && code <=7)) {
 				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
 				free(name);
 				free(url);
@@ -90,32 +90,36 @@ void menu() {
         strncpy(request.name, name, sizeof(request.name) - 1);
         request.name[sizeof(request.name) - 1] = '\0';
         if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-						int index = getGameIndex(name);
+			int index = getGameIndex(name);
             if (globMem->games[index].code == NULL) {
                printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
-							 char resp;
-							 scanf(" %c", &resp);
-
-				       if(resp == 'o' || resp == 'O') {
-									 downloadingGame(index, name);
-									 goto execution;
-							 } else {
-									 printf("\tDans ce cas, choisissez autre chose.\n");
-							 }
+			   char resp;
+			   scanf(" %c", &resp);
+			   if(resp == 'o' || resp == 'O') {
+					if (downloadingGame(index, name) != 0) {
+						return;
+					} else {	   
+						goto execution;
+					}
+			   } else {
+					printf("\tDans ce cas, choisissez autre chose.\n");
+			   }
                free(name);
                free(url);
                goto prompt;
             }
+	
          }
-    }
-    // Exécution
-    execution:
-		if(executeRequest(request) != -1) {
-			viewMenu();
 		}
-    free(name);
+		// Exécution
+		execution:
+		free(name);
 		free(url);
+		code = 0;
+		if(executeRequest(request) == 0) {
+			goto prompt;
+		}
 	}
 }
 
@@ -153,7 +157,6 @@ int executeRequest (OpRequest op) {
 	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
 		globMem->gameStatuses[index] = OP_FAILED;
 	}
-
 	return 0;
 }
 
@@ -185,9 +188,9 @@ void printDownloadProgress() {
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
 int downloadingGame(int index, char* newGame) {
 		free(globMem->games[index].code); // par précaution
-    int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
-    globMem->games[index].code = malloc(sizeInInt + 1);
-    if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
+		int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
+		globMem->games[index].code = malloc(sizeInInt + 1);
+		if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
 				// ..modifier le statut du jeu téléchargé
 				globMem->gameStatuses[index] = OP_READY;
         // ..remplir code avec '*' selon la taille en Mo
@@ -200,7 +203,7 @@ int downloadingGame(int index, char* newGame) {
 				printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
 				return 0;
 		} else {
-				printf("Erreur : problème d'allocation\n");
+				printf("Erreur : problème d'allocation");
 				return -1;
 		}
 }
