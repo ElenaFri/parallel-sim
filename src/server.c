@@ -133,7 +133,7 @@ int executeRequest (OpRequest op) {
 																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
 																		 // Il passera à OP_READY au téléchargement.
 	globMem->gameStatuses[index] = OP_PENDING;
-	int result;
+	int result = -1;
 	if (op.flag == 0) { // Opération non bloquante
 		int pid = fork();
         if (pid < 0) {
@@ -186,7 +186,8 @@ int executeRequest (OpRequest op) {
 
 // Termine le jeu
 void end() {
-	viewHistory();
+	//viewHistory();
+	printf("\n\t[Je suis le père, qui vous dit au revoir...]");
 	printf("\n\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();
