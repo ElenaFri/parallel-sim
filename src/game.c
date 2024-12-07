@@ -4,7 +4,7 @@ int gamesOnServer = 0;
 
 // Crée un jeu
 void initGame(char* name, Game* game) {
-		strncpy(game->name, name, sizeof(game->name) - 1); // tronquer le nom si besoin est
+	strncpy(game->name, name, sizeof(game->name) - 1); // tronquer le nom si besoin est
     game->name[sizeof(game->name) - 1] = '\0'; // s'assurer d'ajouter le caractère de fin
     game->code = NULL; // le jeu n'est pas chargé, à l'initialisation
     game->size = (float) (rand() % 1000 + 1 + (float)rand() / (float)RAND_MAX); // nombre flottant aléatoire entre 0+1 et 999+1 ; partie entière + partie décimale

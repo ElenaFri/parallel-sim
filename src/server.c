@@ -153,9 +153,10 @@ int executeRequest (OpRequest op) {
 			exit(0); // Terminez le processus fils
         } else {
 			// Processus père
-			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réaffiche le menu pour vous.]\n");
+			printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n");
 			globMem->gameStatuses[index] = OP_RUNNING;
-			printf("\033[?25l"); // Masquer le curseur
+			int status;
+			waitpid(pid, &status, 0);
         }
 	} else { // Opération bloquante
 		switch (op.code) {

@@ -233,7 +233,6 @@ void viewHistory() {
 void playSolo(char* name) {
 		printf("\n========%s : MODE SOLO\n", name);
 		initSession(name, NULL);
-		int index = getGameIndex(name);
 		for (int i = 0; i < 20; i++) {
 			fflush(stdout);
 			sleep(1); // 20 secondes au total, comme demandé par le CdC
@@ -249,14 +248,9 @@ void playCombat(char* name) {
 		printf("\n========%s : MODE COMBAT\n", name);
 		int opponent = chooseOpponent();
 		initSession(name, opponents[opponent]->name);
-		int index = getGameIndex(name);
-
-		printf("Appuyez deux fois pour connaître le résultat.");
-		printf("\033[1A"); // pour éviter le saut d'une ligne (échappement ANSI)
-		
+		printf("Appuyez pour connaître le résultat.");
 		while (getchar() != '\n'); // pour consommer les données d'avant
-		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdC
-		printf("\033[?25h"); // réafficher le curseur caché pour le père (béquille...)
+		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdCs
 		obtainScore();
 		viewScore();
 }
