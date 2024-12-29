@@ -188,7 +188,7 @@ int executeRequest (OpRequest op) {
 // Termine le jeu
 void end() {
 	//viewHistory();
-	printf("\n\t[Je suis le père, qui vous dit au revoir...]");
+	printf("\n\t[Je suis le père, qui vous dis au revoir...]");
 	printf("\n\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();

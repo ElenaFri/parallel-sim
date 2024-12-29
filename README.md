@@ -2,7 +2,7 @@
 
 ## Sujet
 
-- Ceci est une simulation _monolithique_ d'un serveur de jeux, **v1.1**, qui sait :
+- Ceci est une simulation _monolithique_ d'un serveur de jeux, **v1.2**, qui sait :
     - Créer une base de données (en variable globale), qui sera exploitée par la suite ;
     - Consulter cette base soit pour
 		- afficher la liste intégrale des jeux disponibles, ou pour
@@ -12,15 +12,12 @@
 - Le client impose une exécution des opérations **en parallèle** :
 	- Limiter la consommation de mémoire ;
 	- Réduire au maximum les temps d'exécution.
-- Pour cette version 1.1, le serveur doit pouvoir lancer des opérations non bloquantes (flag == 0) en parallèle mais aussi être capable d’attendre la fin d’une opération bloquante (flag == 1).
+- Pour cette version 1.2, le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en maintenant la possibilité de parallélisation des exécutions.
 
 ### Compléments apportés par PG le 25/10
 
-- La configuration du fork est limitée pour **vl.1** : rien n'est changé dans la base de données par le fils, par définition. Solutions :
-	- utiliser le retour du fils (avec l' _exit_).
-	- pipes, éventuellement... mais c'est compliqué à synchroniser.
-- Pour l'instant, on ne sait pas partager la base de données, mais on pourra par la suite du cours. Les quatre premières opérations seront donc toujours réalisées par le serveur principal. L'utilisateur ne parle qu'au serveur principal.
-- Si on considère que le serveur principal ne fait que recevoir des ordres : utiliser _wait()_ (mieux encore, _waitpid)_ si l'opération est bloquante (i.e. quand on attend un résultat), sinon rien.
+- La parallélisation pour **vl.2** se fait avec des threads (penser à inclure le flag nécessaire dans le Makefile), avec le même espace d'adressage.
+- On ne peut pas utiliser _wait()_ / _waitpid)_ car les processus ne s'arrêtent jamais.
 
 ## Contrôles
 
@@ -49,7 +46,7 @@ _À fournir_
 
 ## Livrables
 
-- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31` .La branche introduite par ce README.md s'appelle `v_1_1_mono_fork`.
+- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_1_2_mono_thread`.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 
 La liste exhaustive des branches est fournie sur `main`.
