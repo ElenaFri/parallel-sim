@@ -1,8 +1,13 @@
 #pragma once
 
 #include <unistd.h> // pour usleep()
+#include <pthread.h> // cette version étant basée sur les threads
+
 #include "game.h"
 
+extern pthread_mutex_t mutex;
+extern pthread_cond_t cond;
+extern int threadFinished;
 extern int gamesDownloaded;
 
 /* Structures */
