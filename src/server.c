@@ -180,6 +180,7 @@ int executeRequest(OpRequest op) {
 		}
 		printf("\n\t[Fin de thread.]\n");
 		pthread_mutex_unlock(&mutex);
+		threadFinished = 0;
     } else { // Opération bloquante
         switch (op.code) {
             case 1:
