@@ -2,7 +2,7 @@
 
 ## Sujet
 
-- Ceci est une simulation _monolithique_ d'un serveur de jeux, **v1.2**, qui sait :
+- Ceci est une simulation _multiserveur_ d'un serveur de jeux, **v2.1**, qui sait :
     - Créer une base de données (en variable globale), qui sera exploitée par la suite ;
     - Consulter cette base soit pour
 		- afficher la liste intégrale des jeux disponibles, ou pour
@@ -12,13 +12,11 @@
 - Le client impose une exécution des opérations **en parallèle** :
 	- Limiter la consommation de mémoire ;
 	- Réduire au maximum les temps d'exécution.
-- Pour cette version 1.2, le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en maintenant la possibilité de parallélisation des exécutions.
-- L'historique des parties à la fin du jeu peut donc être affichée sans problème.
+- **Chaque serveur est spécialisé** dans une opération avec des codes différents : le serveur principal, qui ne contient plus le code correspondant aux opérations, lance le serveur dédié à chaque exécution d’une opération en lui transférant les arguments de celle-ci dont le code du jeu si nécessaire.
 
 ### Compléments apportés par PG le 25/10
 
-- La parallélisation pour **vl.2** se fait avec des threads (penser à inclure le flag nécessaire dans le Makefile), avec le même espace d'adressage.
-- On ne peut pas utiliser _wait()_ / _waitpid)_ car les processus ne s'arrêtent jamais.
+- La parallélisation pour **v2.1** se fait avec l'appel système `execv`.
 
 ## Contrôles
 
@@ -47,7 +45,7 @@ _À fournir_
 
 ## Livrables
 
-- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_1_2_mono_thread`.
+- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_2_1_multi_execv`.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 
 La liste exhaustive des branches est fournie sur `main`.
