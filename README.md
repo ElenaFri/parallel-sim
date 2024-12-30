@@ -13,6 +13,7 @@
 	- Limiter la consommation de mémoire ;
 	- Réduire au maximum les temps d'exécution.
 - Pour cette version 1.2, le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en maintenant la possibilité de parallélisation des exécutions.
+- L'historique des parties à la fin du jeu peut donc être affichée sans problème.
 
 ### Compléments apportés par PG le 25/10
 

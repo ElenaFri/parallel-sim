@@ -1,4 +1,5 @@
 #include "init.h"
+#include "launcher.h"
 #include "server.h"
 
 pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -211,9 +212,16 @@ int executeRequest(OpRequest op) {
 
 // Termine le jeu
 void end() {
-	//viewHistory();
-	printf("\n\t[Je suis le père, qui vous dis au revoir...]");
-	printf("\n\tÀ BIENTÔT !\n\n");
+	viewHistory();
+	printf("\n\t[Je suis le serveur, qui vous dis au revoir...\n");
+	if (session_count == 1) {
+		printf("\t Mon thread m'a bien aidé !]\n");
+	} else if (session_count > 1){
+		printf("\t Mes %d threads m'ont bien aidé !]\n", session_count);
+	} else {
+		printf("\t Personne n'a joué cette fois-ci, dommage.]\n");
+	}
+	printf("\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();
 }
