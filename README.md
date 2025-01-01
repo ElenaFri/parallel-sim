@@ -39,7 +39,17 @@ La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, q
 
 ## Captures d'écran
 
-_À fournir_
+Début du jeu, le serveur s'annonce :
+
+![Server greeting](screenshots/start.png)
+
+Déroulement du jeu (solo, dans l'exemple ci-dessous, mais l'affichage du père et du fils est identique pour le mode combat) :
+
+![Blocking operation](screenshots/solo_game_blocking.png)
+
+Fin de jeu, le serveur vous dit au revoir :
+
+![Server quitting](screenshots/end.png)
 
 ## Livrables
 
