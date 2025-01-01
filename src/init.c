@@ -16,13 +16,13 @@ void initGlobalMemory() {
 
 // Afficher l'entête du menu
 void showPrompt() {
-		enterServer();
-	  printf("\tQue souhaitez-vous faire ?\n");
+	enterServer();
+	printf("\tQue souhaitez-vous faire ?\n");
 }
 
 // Libère la mémoire
 void clean() {
-		if (globMem != NULL) {
+	if (globMem != NULL) {
         freeMemory(globMem);
         free(globMem);
         globMem = NULL;
