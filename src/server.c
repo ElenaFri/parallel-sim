@@ -154,7 +154,7 @@ int executeRequest(OpRequest op) {
     globMem->gameStatuses[index] = OP_PENDING;
     int result = -1;
 
-    if (op.flag == 0) { // Opération non bloquante
+    if (op.flag == 0) { // Opération réalisée en parallèle
         pthread_t thread;
 
         // Allocation de la mémoire pour OpRequest et copie des données
@@ -182,7 +182,7 @@ int executeRequest(OpRequest op) {
 		printf("\n\t[Fin de thread.]\n");
 		pthread_mutex_unlock(&mutex);
 		threadFinished = 0;
-    } else { // Opération bloquante
+    } else { // Toute autre opération
         switch (op.code) {
             case 1:
                 result = searchGame(op.name);

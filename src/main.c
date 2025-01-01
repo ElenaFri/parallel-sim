@@ -1,10 +1,10 @@
 #include <time.h>
 #include "init.h"
 
-/* games_sim v1.1
+/* games_sim v1.2
  * Simulation monolithique d'un serveur de jeux.
  * Avec menu.
- * Exécution des opérations en parallèle.
+ * Exécution des opérations en parallèle, avec threading.
  */
 int main() {
 		// Initialiser le générateur de nombres aléatoires

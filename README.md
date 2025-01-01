@@ -15,7 +15,7 @@
 - Pour cette version 1.2, le serveur est toujours issu d’un seul code mais intègre le partage de mémoire tout en maintenant la possibilité de parallélisation des exécutions.
 - L'historique des parties à la fin du jeu peut donc être affichée sans problème.
 
-### Compléments apportés par PG le 25/10
+### Solution
 
 - La parallélisation pour **vl.2** se fait avec des threads (penser à inclure le flag nécessaire dans le Makefile), avec le même espace d'adressage.
 - On ne peut pas utiliser _wait()_ / _waitpid)_ car les processus ne s'arrêtent jamais.
@@ -24,22 +24,20 @@
 
 La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.
 
-#### Explication des points du menu :
+## Code
 
-_ À modifier cette partie :_
-_1. Permet de vérifier si un jeu est bien dans la base. Attention, dans cette première version du programme, il est impératif de saisir le nom du jeu correctement, en entier et en respectant la casse. Si le jeu est disponible, le serveur propose de le télécharger dans la foulée - mais le joueur peut tout à fait refuser de le faire._
+Cette version présente les modifications suivantes par rapport à la version de base :
 
-_2. Affiche tous les jeux enregistrées dans la base de données du serveur, y compris ceux rajoutés par le joueur pendant la session. Sont affichés pour chaque jeu son statut (converti en français : _Indisponible_, _Prêt_, _En attente_, _En cours de traitement_, _Terminé_, _Erreur_) et la taille du code en MiO._
+- Dans `server.c` :
+	- À l'initialisation d'une requête d'opération (fonction `initRequest(int code, OpRequest* request)`), un flag est attribué à la requête, afin de marquer les opérations qui seront réalisées par un thread (i.e. les exécutions de jeu) ;
+	- Un thread est créé au sein de la fonction `executeRequest (OpRequest op)`, appelée par chaque point du menu. Le flag 0/1 permet alors de poser la condition de `pthread_create()`. Cette fonction exploite un _mutex_ et une variable globale, `threadFinished` (voir ci-dessous), pour savoir quand le thread a terminé ; 
+	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est de nouveau actif, contrairement à la version 1.1. En outre, l'affichage a été amélioré pour cette fonction, suivant si un ou des threads ont été utilisé(s) ;
+- Dans `launcher.c` :
+	- Dans les fonctions `playSolo(char* name)` et `playCombat(char* name)`, la fin du processus est contrôlée via le flag global `threadFinished` initialisé à 0 dans `server.c` et réinitialisé à 1 ici ; 
+	- Le thread est « verrouillé » par un _mutex_ (instruction `pthread_mutex_lock(&mutex);`). Le thread attend la fin du jeu lancé avec l'instruction `pthread_cond_signal(&cond);` et « se réveille » avec `pthread_mutex_unlock(&mutex);` ;
+- Dans `init.c` :
+	- Un affichage est ajouté au début de la session, pour indiquer que c'est le serveur qui est aux commandes et qu'il va utiliser les threads pour certaines opérations.
 
-_3. Permet d'ajouter et de télécharger un jeu qui n'est pas proposé directement sur le serveur. Le lien de téléchargement, ainsi que le nom du jeu sont fournis par le joueur. Des contraintes de syntaxes minimales sont à respecter en saisissant l'URL, sinon le joueur est obligé soit de recommencer la saisie, soit d'abandonner._
-
-_4. Efface un jeu téléchargé. Attention, il est impossible de supprimer un jeu de la base des données depuis le menu ! Seul son code sera effacé de la mémoire._
-
-_5. Lance un jeu (saisi au clavier quand demandé) en mode solo, _i.e._ contre l'ordinateur. On ne peut lancer, bien entendu, qu'un jeu qui a été téléchargé au préalable, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il suffit d'attendre la fin du jeu. Dans notre simulation, ce dernier dure 20 secondes._
-
-_6. Lance un jeu (saisi au clavier quand demandé) en mode combat, _i.e._ contre un adversaire pioché au sort dans la liste des personnes présentes sur le serveur - qui sont tous des personnages de la BD éponyme. Même principe que pour le jeu en solo : le jeu doit avoir été téléchargé, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il faut appuyer sur la touche `Enter`._
-
-_7. Permet de quitter le serveur. Celui-ci affiche un recapitulatif des parties jouées, les deux modes confondus (numéro de la partie, nom du jeu, adversaire, gagnant) et salue le joueur avant de couper._
 
 ## Captures d'écran
 
