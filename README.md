@@ -41,7 +41,17 @@ Cette version présente les modifications suivantes par rapport à la version de
 
 ## Captures d'écran
 
-_À fournir_
+Début du jeu, le serveur s'annonce :
+
+![Server greeting](screenshots/start.png)
+
+Déroulement du jeu, en mode combat ; affichage du thread :
+
+![Game launching with thread](screenshots/game.png)
+
+Récapitulatif global affiché à la fin de la session :
+
+![Game history](screenshots/history.png)
 
 ## Livrables
 
