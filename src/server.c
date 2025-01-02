@@ -2,9 +2,6 @@
 #include "launcher.h"
 #include "server.h"
 
-pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
-int threadFinished = 0;
 int gamesDownloaded = 0;
 
 // Initialise la requête avec le code, les autres champs restant vierges
@@ -131,96 +128,68 @@ void menu() {
 	}
 }
 
-// Fonction de thread
-void* runGame(void* args) {
-    OpRequest* request = (OpRequest*)args; // Convertit l'argument en OpRequest*
-    
-    if (request->code != 0) {
-        printf("\n\t[Lancement du jeu en parallèle, dans un thread.]\n");
-        if (request->code == 5) {
-            playSolo(request->name);
-        } else {
-            playCombat(request->name);
-        }
-    }
-    
-    free(request); // Libération de l'espace mémoire alloué pour OpRequest
-    return NULL;
-}
-
 // Exécute la demande d'opération passée en paramètre
-int executeRequest(OpRequest op) {
-    int index = getGameIndex(op.name);
-    globMem->gameStatuses[index] = OP_PENDING;
-    int result = -1;
-
-    if (op.flag == 0) { // Opération non bloquante
-        pthread_t thread;
-
-        // Allocation de la mémoire pour OpRequest et copie des données
-        OpRequest* request = malloc(sizeof(OpRequest));
-        if (request == NULL) {
-            perror("Erreur d'allocation de mémoire");
-            globMem->gameStatuses[index] = OP_FAILED; 
-            return -1;
+int executeRequest (OpRequest op) {
+	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
+																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
+																		 // Il passera à OP_READY au téléchargement.
+	globMem->gameStatuses[index] = OP_PENDING;
+	int result = -1;
+	if (op.flag == 0) { // Opération non bloquante
+		int pid = fork();
+        if (pid < 0) {
+           perror("Fork failed");
+           globMem->gameStatuses[index] = OP_FAILED; // En cas d'erreur, mettre l'état à OP_FAILED
+           return -1;
+        } else if (pid == 0) {
+			// Processus fils
+			printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
+			srand(time(NULL));
+			if (op.code == 5) {
+				playSolo(op.name);
+			} else if (op.code == 6) {
+				playCombat(op.name);
+			}
+			printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur principal.]\n\t");
+			exit(0); // Terminez le processus fils
+        } else {
+			// Processus père
+			printf("\n\t[Je suis le serveur principal. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n");
+			globMem->gameStatuses[index] = OP_RUNNING;
+			int status;
+			waitpid(pid, &status, 0);
         }
-        *request = op; // Copie des données de op dans request
-
-        // Création du thread
-        result = pthread_create(&thread, NULL, runGame, request);
-        if (result != 0) {
-            perror("Erreur lors de la création du thread");
-            globMem->gameStatuses[index] = OP_FAILED; // Mettre l'état à OP_FAILED
-            free(request);
-            return -1;
-        }
-        // Attendre que le jeu soit terminé
-		pthread_mutex_lock(&mutex);
-		while (!threadFinished) {
-			pthread_cond_wait(&cond, &mutex);
+	} else { // Opération bloquante
+		switch (op.code) {
+			case 1:
+				result = searchGame(op.name);
+				break;
+			case 2:
+				result = listGames();
+				break;
+			case 3:
+				result = loadGame(op.url);
+				break;
+			case 4:
+				result = delGame(op.name);
+				break;
+			default:
+				return -1;
+				break;
 		}
-		printf("\n\t[Fin de thread.]\n");
-		pthread_mutex_unlock(&mutex);
-		threadFinished = 0;
-    } else { // Opération bloquante
-        switch (op.code) {
-            case 1:
-                result = searchGame(op.name);
-                break;
-            case 2:
-                result = listGames();
-                break;
-            case 3:
-                result = loadGame(op.url);
-                break;
-            case 4:
-                result = delGame(op.name);
-                break;
-            default:
-                return -1;
-        }
-    }
-    
-    if (result == -1) { // Seules les erreurs sont gérées ici
-        globMem->gameStatuses[index] = OP_FAILED;
-    } else {
-        globMem->gameStatuses[index] = OP_COMPLETE;
-    }
-    
-    return 0;
+	}
+	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
+		globMem->gameStatuses[index] = OP_FAILED;
+	} else {
+		globMem->gameStatuses[index] = OP_COMPLETE;
+	}
+	return 0;
 }
 
 // Termine le jeu
 void end() {
 	viewHistory();
-	printf("\n\t[Je suis le serveur, qui vous dis au revoir...\n");
-	if (session_count == 1) {
-		printf("\t Mon thread m'a bien aidé !]\n");
-	} else if (session_count > 1){
-		printf("\t Mes %d threads m'ont bien aidé !]\n", session_count);
-	} else {
-		printf("\t Personne n'a joué cette fois-ci, dommage.]\n");
-	}
+	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...\n");
 	printf("\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();

@@ -241,12 +241,6 @@ void playSolo(char* name) {
 		printf("\n");
 		obtainScore();
 		viewScore();
-		
-		// Signaler que le thread a terminé
-		pthread_mutex_lock(&mutex);
-		threadFinished = 1;
-		pthread_cond_signal(&cond);
-		pthread_mutex_unlock(&mutex);
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
@@ -259,10 +253,4 @@ void playCombat(char* name) {
 		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdCs
 		obtainScore();
 		viewScore();
-		
-		// Signaler que le thread a terminé
-		pthread_mutex_lock(&mutex);
-		threadFinished = 1;
-		pthread_cond_signal(&cond);
-		pthread_mutex_unlock(&mutex);
 }
