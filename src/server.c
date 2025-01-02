@@ -1,5 +1,4 @@
 #include "init.h"
-#include "launcher.h"
 #include "server.h"
 
 int gamesDownloaded = 0;
@@ -162,7 +161,8 @@ int executeRequest (OpRequest op) {
 	} else { // Opération bloquante
 		switch (op.code) {
 			case 1:
-				result = searchGame(op.name);
+				// à remplacer par l'appel système
+				//result = searchGame(op.name);
 				break;
 			case 2:
 				result = listGames();
@@ -231,31 +231,6 @@ int downloadingGame(int index, char* newGame) {
 				return 0;
 		} else {
 				printf("Erreur : problème d'allocation");
-				return -1;
-		}
-}
-
-// Recherche un jeu par son nom passé en paramètre dans la base des données
-// Retour : -1 sur un échec, 0 en cas de succès
-int searchGame(char* name) {
-		int index = getGameIndex(name);
-    if (index == -1) {
-				printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n");
-				return -1;
-		} else if (index >= 0 && index < gamesOnServer) {
-        printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
-        printf("\tTélécharger ? o/n\n=> ");
-				char resp;
-				scanf(" %c", &resp);
-
-				if(resp == 'o' || resp == 'O') {
-						downloadingGame(index, name);
-				} else {
-					  printf("\t%s ne sera pas téléchargé.\n", name);
-				}
-				return 0;
-		} else { // Si une autre valeur est retournée, ce n'est pas normal
-				printf("Erreur d'indexation : %d\n", index);
 				return -1;
 		}
 }
