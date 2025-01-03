@@ -228,29 +228,3 @@ void viewHistory() {
         }
     }
 }
-
-// Simule un jeu sans adversaire
-void playSolo(char* name) {
-		printf("\n========%s : MODE SOLO\n", name);
-		initSession(name, NULL);
-		for (int i = 0; i < 20; i++) {
-			fflush(stdout);
-			sleep(1); // 20 secondes au total, comme demandé par le CdC
-			printf(".");
-		}
-		printf("\n");
-		obtainScore();
-		viewScore();
-}
-
-// Charge le jeu en mémoire et le lance en interaction avec un autre joueur
-void playCombat(char* name) {
-		printf("\n========%s : MODE COMBAT\n", name);
-		int opponent = chooseOpponent();
-		initSession(name, opponents[opponent]->name);
-		printf("Appuyez pour connaître le résultat.");
-		while (getchar() != '\n'); // pour consommer les données d'avant
-		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdCs
-		obtainScore();
-		viewScore();
-}

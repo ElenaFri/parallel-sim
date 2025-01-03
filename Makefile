@@ -34,22 +34,22 @@ $(EXEC_GAMES_SIM): $(OBJ_GAMES_SIM)
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
 # Règle pour les serveurs
-$(EXEC_SEARCH_SERVER): $(OBJ_SERVERS_DIR)/search_server.o
+$(EXEC_SEARCH_SERVER): $(OBJ_SERVERS_DIR)/search_server.o $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
-$(EXEC_LIST_SERVER): $(OBJ_SERVERS_DIR)/list_server.o
+$(EXEC_LIST_SERVER): $(OBJ_SERVERS_DIR)/list_server.o $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
-$(EXEC_LOAD_SERVER): $(OBJ_SERVERS_DIR)/load_server.o
+$(EXEC_LOAD_SERVER): $(OBJ_SERVERS_DIR)/load_server.o $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
-$(EXEC_DEL_SERVER): $(OBJ_SERVERS_DIR)/del_server.o
+$(EXEC_DEL_SERVER): $(OBJ_SERVERS_DIR)/del_server.o $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
-$(EXEC_PLAY_SOLO_SERVER): $(OBJ_SERVERS_DIR)/play_solo_server.o
+$(EXEC_PLAY_SOLO_SERVER): $(OBJ_SERVERS_DIR)/play_solo_server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
-$(EXEC_PLAY_COMBAT_SERVER): $(OBJ_SERVERS_DIR)/play_combat_server.o
+$(EXEC_PLAY_COMBAT_SERVER): $(OBJ_SERVERS_DIR)/play_combat_server.o $(OBJ_DIR)/launcher.o
 	$(CC) $^ -o $@ -I$(INC_DIR)
 
 create_directories:
