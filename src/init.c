@@ -1,17 +1,30 @@
 #include <stdio.h>
+#include <sys/shm.h>
+#include <sys/ipc.h>
 #include "init.h"
 
 Memory* globMem; // Une variable globale, pour ne pas avoir à la passer partout en paramètre
+int shmid; // variable globale pour la mémoire partagées
 
 // Initialise la base de données des jeux
 void initGlobalMemory() {
-		globMem = calloc(1, sizeof(Memory)); // Allocation de mémoire
-    if (globMem == NULL) {
-        fprintf(stderr, "Erreur d'allocation de mémoire pour globMem.\n");
-        exit(-1);
+    // Créer une mémoire partagée
+    shmid = shmget(IPC_PRIVATE, sizeof(Memory), IPC_CREAT | 0666);
+    if (shmid < 0) {
+        perror("Error in shmget");
+        exit(EXIT_FAILURE);
     }
-		populate(globMem);
-		printf("\n\t[Je suis le serveur principal.\n\t Je suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");
+    
+    // Attacher à la mémoire partagée
+    globMem = shmat(shmid, NULL, 0);
+    if (globMem == (Memory *)-1) {
+        perror("Error in shmat");
+        exit(EXIT_FAILURE);
+    }
+
+    // Remplir la BDD
+    populate(globMem);
+    printf("\n\t[Je suis le serveur principal.\n\tJe suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");
 }
 
 // Afficher l'entête du menu
@@ -20,11 +33,12 @@ void showPrompt() {
 	printf("\tQue souhaitez-vous faire ?\n");
 }
 
-// Libère la mémoire
-void clean() {	
-	if (globMem != NULL) {
-        freeMemory(globMem);
-        free(globMem);
+// Nettoie la mémoire partagée
+void clean() {
+    if (globMem != NULL) {
+        shmdt(globMem); // détacher la mémoire partagée
+        shmctl(shmid, IPC_RMID, NULL); // marquer comme apte à être supprimée
         globMem = NULL;
     }
 }
+

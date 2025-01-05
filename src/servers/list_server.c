@@ -1,7 +1,7 @@
-// list_server.c
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/shm.h>
 
 #include "launcher.h"
 #include "server.h"
@@ -15,7 +15,21 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
+
+    // Récupérer la variable d'environnement pour la mémoire partagée
+    char* shm_id_str = getenv("SHM_ID");
+    if (shm_id_str == NULL) {
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return EXIT_FAILURE;
+    }
+
+    int shmid = atoi(shm_id_str); 
+    globMem = shmat(shmid, NULL, 0); // Attacher à la mémoire partagée
+    if (globMem == (Memory *)-1) {
+        perror("shmat failed");
+        return EXIT_FAILURE;
+    }
+
     // Vérifier le nombre de jeux disponibles
     printf("\n\tLecture de la base de données...\n");
     sleep(1); // Temporisation demandée
@@ -43,6 +57,8 @@ int main(int argc, char *argv[]) {
             statusToString(globMem->gameStatuses[i]),
             globMem->games[i].size);
     }
-    
+
+    // Nettoyage
+    shmdt(globMem);
     return EXIT_SUCCESS;
 }

@@ -132,15 +132,29 @@ int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
 
     globMem->gameStatuses[index] = OP_PENDING;
-    int result = -1;
 
-    if (op.flag == 0) {
+    // Récupérer la mémoire partagée de la variable d'environnnement
+    char* shm_id_str = getenv("SHM_ID");
+    if (shm_id_str == NULL) {
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return -1;
+    }
+
+    int shmid = atoi(shm_id_str);
+
+    if (op.flag == 0) { // Opération non-bloquante
         int pid = fork();
         if (pid < 0) {
-            perror("fork failed");
+            perror("Fork failed");
             globMem->gameStatuses[index] = OP_FAILED;
             return -1;
-        } else if (pid == 0) {
+        } else if (pid == 0) { // Processus fils
+            globMem = (Memory*)shmat(shmid, NULL, 0); // attacher la mémoire partagée avec transtypage
+            if (globMem == (Memory *)-1) {
+                perror("shmat failed in child");
+                return -1;
+            }
+
             printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
 
             char *command = NULL;
@@ -155,23 +169,31 @@ int executeRequest(OpRequest op) {
             if (command) {
                 args[0] = command;
                 execv(command, args); 
-                perror("exec failed");
-                exit(EXIT_FAILURE);
+                perror("Exec failed");
+                return -1;
             }
-            printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]\n\t");
+
             exit(0);
-        } else { // 
-            printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n");
+        } else { // Processus père
+            printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils.]\n");
             globMem->gameStatuses[index] = OP_RUNNING;
             int status;
-            waitpid(pid, &status, 0); // attendre le fils
+            waitpid(pid, &status, 0); // attendre ele fils
             if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
                 globMem->gameStatuses[index] = OP_COMPLETE;
             } else {
                 globMem->gameStatuses[index] = OP_FAILED;
             }
         }
-    } else {
+    } else { // Opération bloquantee
+        // Attacher à la mémoire partagée
+        globMem = (Memory*)shmat(shmid, NULL, 0);
+        if (globMem == (Memory *)-1) {
+            perror("shmat failed in parent");
+            globMem->gameStatuses[index] = OP_FAILED;
+            return -1;
+        }
+        
         const char *command = NULL;
         char commandStr[256];
 
@@ -193,17 +215,20 @@ int executeRequest(OpRequest op) {
                 snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
                 break;
             default:
-                fprintf(stderr, "Code opération inconnu.\n");
+                fprintf(stderr, "Unknown operation code.\n");
                 globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
         }
 
         if (system(commandStr) == -1) {
-            fprintf(stderr, "Erreur d'exécution : %s\n", commandStr);
+            fprintf(stderr, "Execution error: %s\n", commandStr);
             globMem->gameStatuses[index] = OP_FAILED;
         } else {
             globMem->gameStatuses[index] = OP_COMPLETE;
         }
+
+        // Détacher
+        shmdt(globMem);
     }
 
     return 0;
