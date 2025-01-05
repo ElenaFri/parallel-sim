@@ -133,14 +133,10 @@ int executeRequest(OpRequest op) {
 
     globMem->gameStatuses[index] = OP_PENDING;
 
-    // Récupérer la mémoire partagée de la variable d'environnnement
-    char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
-        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
-        return -1;
-    }
-
-    int shmid = atoi(shm_id_str);
+    // Récupérer et définir l'ID de la mémoire partagée dans la variable d'environnement
+    char shmid_str[10];
+    snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
+    setenv("SHM_ID", shmid_str, 1); // Créer une variable d'environnement pour l'ID de mémoire partagée
 
     if (op.flag == 0) { // Opération non-bloquante
         int pid = fork();
@@ -185,7 +181,7 @@ int executeRequest(OpRequest op) {
                 globMem->gameStatuses[index] = OP_FAILED;
             }
         }
-    } else { // Opération bloquantee
+    } else { // Opération bloquante
         // Attacher à la mémoire partagée
         globMem = (Memory*)shmat(shmid, NULL, 0);
         if (globMem == (Memory *)-1) {
@@ -236,8 +232,8 @@ int executeRequest(OpRequest op) {
 
 // Termine le jeu
 void end() {
-	viewHistory();
-	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...\n");
+	//viewHistory();
+	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
 	printf("\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();

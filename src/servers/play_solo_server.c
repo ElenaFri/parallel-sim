@@ -34,16 +34,20 @@ int main(int argc, char *argv[]) {
     
     // Jeu
     printf("\n========%s : MODE SOLO\n", name); 
-    int opponent = chooseOpponent();
-    initSession(name, opponents[opponent]->name);
-    printf("Appuyez pour connaître le résultat.");
-    while (getchar() != '\n'); // pour consommer les données précédentes
-    getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
-    obtainScore();
-    viewScore();
+	initSession(name, NULL);
+	for (int i = 0; i < 20; i++) {
+		fflush(stdout);
+		sleep(1); // 20 secondes au total, comme demandé par le CdC
+		printf(".");
+	}
+	printf("\n");
+	obtainScore();
+	viewScore();
 
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
+    
+    printf("\n\t[Je suis le fils. J'ai terminé, le père réaffichera le menu pour vous.]\n");
     return EXIT_SUCCESS;
 }
 
