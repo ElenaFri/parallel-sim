@@ -128,67 +128,85 @@ void menu() {
 }
 
 // Exécute la demande d'opération passée en paramètre
-int executeRequest (OpRequest op) {
-	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
-																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
-																		 // Il passera à OP_READY au téléchargement.
-	globMem->gameStatuses[index] = OP_PENDING;
-	int result = -1;
-	if (op.flag == 0) { // Opération non bloquante
-		int pid = fork();
+int executeRequest(OpRequest op) {
+    int index = getGameIndex(op.name);
+
+    globMem->gameStatuses[index] = OP_PENDING;
+    int result = -1;
+
+    if (op.flag == 0) {
+        int pid = fork();
         if (pid < 0) {
-           perror("Fork failed");
-           globMem->gameStatuses[index] = OP_FAILED; // En cas d'erreur, mettre l'état à OP_FAILED
-           return -1;
+            perror("fork failed");
+            globMem->gameStatuses[index] = OP_FAILED;
+            return -1;
         } else if (pid == 0) {
-			// Processus fils
-			printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
-			srand(time(NULL));
-			if (op.code == 5) {
-				// à remplacer par l'appel système
-				//playSolo(op.name);
-			} else if (op.code == 6) {
-				// à remplacer par l'appel système
-				//playCombat(op.name);
-			}
-			printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur principal.]\n\t");
-			exit(0); // Terminez le processus fils
-        } else {
-			// Processus père
-			printf("\n\t[Je suis le serveur principal. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n");
-			globMem->gameStatuses[index] = OP_RUNNING;
-			int status;
-			waitpid(pid, &status, 0);
+            printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
+
+            char *command = NULL;
+            char *args[] = {NULL, op.name, NULL};
+
+            if (op.code == 5) {
+                command = "./play_solo_server";
+            } else if (op.code == 6) {
+                command = "./play_combat_server";
+            }
+
+            if (command) {
+                args[0] = command;
+                execv(command, args); 
+                perror("exec failed");
+                exit(EXIT_FAILURE);
+            }
+            printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]\n\t");
+            exit(0);
+        } else { // 
+            printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n");
+            globMem->gameStatuses[index] = OP_RUNNING;
+            int status;
+            waitpid(pid, &status, 0); // attendre le fils
+            if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+                globMem->gameStatuses[index] = OP_COMPLETE;
+            } else {
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
         }
-	} else { // Opération bloquante
-		switch (op.code) {
-			case 1:
-				// à remplacer par l'appel système
-				//result = searchGame(op.name);
-				break;
-			case 2:
-				// à remplacer par l'appel système
-				//result = listGames();
-				break;
-			case 3:
-				// à remplacer par l'appel système
-				//result = loadGame(op.url);
-				break;
-			case 4:
-				// à remplacer par l'appel système
-				//result = delGame(op.name);
-				break;
-			default:
-				return -1;
-				break;
-		}
-	}
-	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
-		globMem->gameStatuses[index] = OP_FAILED;
-	} else {
-		globMem->gameStatuses[index] = OP_COMPLETE;
-	}
-	return 0;
+    } else {
+        const char *command = NULL;
+        char commandStr[256];
+
+        switch (op.code) {
+            case 1:
+                command = "./search_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
+                break;
+            case 2:
+                command = "./list_server";
+                strcpy(commandStr, command);
+                break;
+            case 3:
+                command = "./load_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.url);
+                break;
+            case 4:
+                command = "./del_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
+                break;
+            default:
+                fprintf(stderr, "Code opération inconnu.\n");
+                globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+        }
+
+        if (system(commandStr) == -1) {
+            fprintf(stderr, "Erreur d'exécution : %s\n", commandStr);
+            globMem->gameStatuses[index] = OP_FAILED;
+        } else {
+            globMem->gameStatuses[index] = OP_COMPLETE;
+        }
+    }
+
+    return 0;
 }
 
 // Termine le jeu

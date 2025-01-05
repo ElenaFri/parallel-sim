@@ -11,6 +11,8 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    srand(time(NULL));
     char* name = argv[1];
     
     // Jeu

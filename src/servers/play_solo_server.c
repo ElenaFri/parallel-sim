@@ -3,6 +3,9 @@
 #include <string.h>
 
 #include "launcher.h"
+#include "server.h"
+#include "game.h"
+#include "init.h"
 
 // Lance le jeu en mode solo.
 int main(int argc, char *argv[]) {
@@ -11,6 +14,8 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    srand(time(NULL));
     char* name = argv[1];
 	
 	// Jeu
