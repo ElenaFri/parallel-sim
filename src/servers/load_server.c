@@ -8,6 +8,8 @@
 #include "game.h"
 #include "init.h"
 
+extern int gamesOnServer;
+
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 int main(int argc, char *argv[]) {
 	// Vérification de l'argument
@@ -35,11 +37,11 @@ int main(int argc, char *argv[]) {
 	// Téléchargement
     if (url != NULL) {
 		char newGame[25];
-		int i = gamesOnServer;
 		printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
 		scanf("%s", newGame);
 
 		addGame(newGame, globMem);
+		int i = getGameIndex(newGame);
 		printf("\tTéléchargement depuis %s...\n", url);
 		downloadingGame(i, newGame);
 		return EXIT_SUCCESS;

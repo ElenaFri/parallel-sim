@@ -8,6 +8,8 @@
 #include "game.h"
 #include "init.h"
 
+extern int gamesDownloaded;
+
 // Supprime un jeu téléchargé de la base de données.
 int main(int argc, char *argv[]) {
     // Vérification de l'argument
@@ -31,12 +33,13 @@ int main(int argc, char *argv[]) {
     }
     
     char* name = argv[1];
+    int i = getGameIndex(name);
+    
    
     // Suppression
     printf("\tTentative de suppression du code...\n");
 	sleep(2); // temporisation demandée
-
-	int i = getGameIndex(name);
+	
 	if (globMem->games[i].code == NULL) {
 		printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
 		return EXIT_FAILURE;
