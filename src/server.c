@@ -5,19 +5,19 @@ int gamesDownloaded = 0;
 
 // Initialise la requête avec le code, les autres champs restant vierges
 void initRequest(int code, OpRequest* request) {
-	request->code = code;
-	request->name[0] = '\0';
-	request->url[0] = '\0';
-	if (code == 5 || code == 6) {
-		request->flag = 0;
-	} else {
-		request->flag = 1;
-	}
+    if (code < 1 || code > 6) { // vérifier la validité du code
+        fprintf(stderr, "Code d'opération non valide: %d\n", code);
+        return;
+    }
+    request->code = code;
+    request->name[0] = '\0';
+    request->url[0] = '\0';
+    request->flag = (code == 5 || code == 6) ? 0 : 1;
 }
 
 // Renvoie l'indice du jeu dans le tableau
 int getGameIndex(char* name) {
-		for (int i = 0; i < gamesOnServer; i++) {
+		for (int i = 0; i < GAMES_NB; i++) {
 			if (strcmp(globMem->games[i].name, name) == 0) {
 					return i;
 			}
@@ -74,7 +74,7 @@ void menu() {
 				char url [256];
 				scanf("%s", url);
 				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
+				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0) {
 						char c;
 						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
 						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
@@ -131,7 +131,9 @@ void menu() {
 int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
 
-    globMem->gameStatuses[index] = OP_PENDING;
+	if (index >= 0) {
+		globMem->gameStatuses[index] = OP_PENDING;
+	}
 
     // Récupérer et définir l'ID de la mémoire partagée dans la variable d'environnement
     char shmid_str[10];
@@ -181,15 +183,7 @@ int executeRequest(OpRequest op) {
                 globMem->gameStatuses[index] = OP_FAILED;
             }
         }
-    } else { // Opération bloquante
-        // Attacher à la mémoire partagée
-        globMem = (Memory*)shmat(shmid, NULL, 0);
-        if (globMem == (Memory *)-1) {
-            perror("shmat failed in parent");
-            globMem->gameStatuses[index] = OP_FAILED;
-            return -1;
-        }
-        
+    } else { // Opération bloquante       
         const char *command = NULL;
         char commandStr[256];
 
@@ -218,7 +212,7 @@ int executeRequest(OpRequest op) {
 
         if (system(commandStr) == -1) {
             fprintf(stderr, "Execution error: %s\n", commandStr);
-            if (op.code != 2) {
+            if (op.code != 2) { // l'affichage des jeux disponibles n'ayant pas de paramètre ''game_name'
 				globMem->gameStatuses[index] = OP_FAILED;
 			}
         } else {
@@ -228,7 +222,7 @@ int executeRequest(OpRequest op) {
         }
 
         // Détacher
-        shmdt(globMem);
+        //shmdt(globMem);
     }
 
     return 0;
