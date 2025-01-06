@@ -330,11 +330,11 @@ int listGames() {
 int loadGame(char* url) {
 		if (url != NULL) {
 				char newGame[25];
-				int i = gamesOnServer;
 				printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
 				scanf("%s", newGame);
 
 				addGame(newGame, globMem);
+				int i = getGameIndex(newGame);
 				printf("\tTéléchargement depuis %s...\n", url);
 				downloadingGame(i, newGame);
 				return gamesOnServer;
