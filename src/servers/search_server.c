@@ -29,8 +29,6 @@ int main(int argc, char *argv[]) {
         perror("shmat failed");
         return EXIT_FAILURE;
     }
-
-    srand(time(NULL));
     
     char* gameName = argv[1];
     int index = getGameIndex(gameName);

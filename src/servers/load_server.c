@@ -15,6 +15,21 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s <download_link>\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    // Récupérer la mémoire partagée
+    char* shm_id_str = getenv("SHM_ID");
+    if (shm_id_str == NULL) {
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return EXIT_FAILURE;
+    }
+
+    int shmid = atoi(shm_id_str);
+    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
+    if (globMem == (Memory *)-1) {
+        perror("shmat failed");
+        return EXIT_FAILURE;
+    }
+    
     char* url = argv[1];
 	
 	// Téléchargement
@@ -29,6 +44,9 @@ int main(int argc, char *argv[]) {
 		downloadingGame(i, newGame);
 		return EXIT_SUCCESS;
 	}
+	
+	// Détacher de la mémoire partagée avant de quitter
+    shmdt(globMem);
 
     return EXIT_FAILURE;
 }

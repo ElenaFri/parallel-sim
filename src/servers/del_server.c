@@ -15,6 +15,21 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+	// Récupérer la mémoire partagée
+    char* shm_id_str = getenv("SHM_ID");
+    if (shm_id_str == NULL) {
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return EXIT_FAILURE;
+    }
+
+    int shmid = atoi(shm_id_str);
+    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
+    if (globMem == (Memory *)-1) {
+        perror("shmat failed");
+        return EXIT_FAILURE;
+    }
+    
     char* name = argv[1];
    
     // Suppression
@@ -36,5 +51,8 @@ int main(int argc, char *argv[]) {
     gamesDownloaded--;
 
     printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
+    
+    // Détacher de la mémoire partagée avant de quitter
+    shmdt(globMem);
     return EXIT_SUCCESS;
 }
