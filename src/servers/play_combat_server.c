@@ -15,7 +15,7 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
-    // Retrieve the shared memory ID from the environment variable
+    // Récupérer la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
         fprintf(stderr, "Shared memory ID not found in environment variable.\n");

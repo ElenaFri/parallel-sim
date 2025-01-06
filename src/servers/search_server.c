@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/shm.h>
 
 #include "launcher.h"
 #include "server.h"
@@ -14,9 +15,24 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    // Récupérer la mémoire partagée
+    char* shm_id_str = getenv("SHM_ID");
+    if (shm_id_str == NULL) {
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return EXIT_FAILURE;
+    }
 
-    // Récupérer le nom du jeu
-    char *gameName = argv[1];
+    int shmid = atoi(shm_id_str);
+    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
+    if (globMem == (Memory *)-1) {
+        perror("shmat failed");
+        return EXIT_FAILURE;
+    }
+
+    srand(time(NULL));
+    
+    char* gameName = argv[1];
     int index = getGameIndex(gameName);
 
     // Utiliser la logique de recherche de jeu
@@ -42,6 +58,9 @@ int main(int argc, char *argv[]) {
             printf("\t%s ne sera pas téléchargé.\n", gameName);
         }
     }
+    
+    // Détacher de la mémoire partagée avant de quitter
+    shmdt(globMem);
 
     return EXIT_SUCCESS;
 }

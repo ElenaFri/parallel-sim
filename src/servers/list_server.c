@@ -33,10 +33,6 @@ int main(int argc, char *argv[]) {
     // Vérifier le nombre de jeux disponibles
     printf("\n\tLecture de la base de données...\n");
     sleep(1); // Temporisation demandée
-    if (gamesOnServer == 0) {
-        printf("\tAucun jeu disponible.\n");
-        return -1;
-    }
 
     // Afficher l'en-tête
     printf("\tJeux disponibles sur le serveur :\n");
@@ -44,18 +40,20 @@ int main(int argc, char *argv[]) {
     printf(" -------------------------------------------------------------------------\n");
 
     // Afficher le tableau
-    for (int i = 0; i < gamesOnServer; i++) {
+    for (int i = 0; i < GAMES_NB; i++) {
         // Compter les jeux téléchargés
         if (globMem->games[i].code != NULL) {
             gamesDownloaded++;
         }
 
-        // Afficher les détails du jeu avec un formatage convenable
-        printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
-            i + 1,
-            globMem->games[i].name,
-            statusToString(globMem->gameStatuses[i]),
-            globMem->games[i].size);
+		if (globMem->games[i].size > 0.0) {
+			// Afficher les détails du jeu avec un formatage convenable
+			printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
+				i + 1,
+				globMem->games[i].name,
+				statusToString(globMem->gameStatuses[i]),
+				globMem->games[i].size);
+        }
     }
 
     // Nettoyage

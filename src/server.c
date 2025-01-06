@@ -218,9 +218,13 @@ int executeRequest(OpRequest op) {
 
         if (system(commandStr) == -1) {
             fprintf(stderr, "Execution error: %s\n", commandStr);
-            globMem->gameStatuses[index] = OP_FAILED;
+            if (op.code != 2) {
+				globMem->gameStatuses[index] = OP_FAILED;
+			}
         } else {
-            globMem->gameStatuses[index] = OP_COMPLETE;
+			if (op.code != 2) {
+				globMem->gameStatuses[index] = OP_COMPLETE;
+            }
         }
 
         // Détacher
