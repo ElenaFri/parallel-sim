@@ -214,15 +214,12 @@ int executeRequest(OpRequest op) {
             fprintf(stderr, "Execution error: %s\n", commandStr);
             if (op.code != 2) { // l'affichage des jeux disponibles n'ayant pas de paramètre ''game_name'
 				globMem->gameStatuses[index] = OP_FAILED;
-			}
+			} 
+		} else if (op.code == 3) {
+				globMem->gameStatuses[index] = OP_READY;
         } else {
-			if (op.code != 2) {
 				globMem->gameStatuses[index] = OP_COMPLETE;
-            }
         }
-
-        // Détacher
-        //shmdt(globMem);
     }
 
     return 0;
