@@ -100,6 +100,7 @@ void menu() {
                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
 			   char resp;
 			   scanf(" %c", &resp);
+			   printf("\tTéléchargement rapide...\n");
 			   if(resp == 'o' || resp == 'O') {
 					if (downloadingGame(index, name) != 0) {
 						return;
@@ -153,8 +154,6 @@ int executeRequest(OpRequest op) {
                 return -1;
             }
 
-            printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
-
             char *command = NULL;
             char *args[] = {NULL, op.name, NULL};
 
@@ -170,13 +169,12 @@ int executeRequest(OpRequest op) {
                 perror("Exec failed");
                 return -1;
             }
-
             exit(0);
         } else { // Processus père
-            printf("\n\t[Je suis le serveur. Le jeu est lancé par mon fils.]\n");
+            printf("\n\t[Je suis le serveur principal. Le jeu est lancé par le serveur dédié.]\n");
             globMem->gameStatuses[index] = OP_RUNNING;
             int status;
-            waitpid(pid, &status, 0); // attendre ele fils
+            waitpid(pid, &status, 0); // attendre le fils
             if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
                 globMem->gameStatuses[index] = OP_COMPLETE;
             } else {

@@ -15,6 +15,9 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error. Usage : %s\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    // Salutations
+    printf("\n\t[Je suis le serveur d'affichage.]\n");
 
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
@@ -58,5 +61,8 @@ int main(int argc, char *argv[]) {
 
     // Nettoyage
     shmdt(globMem);
+    
+    // Salutations
+    printf("\n\t[Je suis le serveur d'affichage, j'ai terminé.]\n");
     return EXIT_SUCCESS;
 }

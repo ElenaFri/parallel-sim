@@ -15,6 +15,9 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
+    // Salutations
+    printf("\n\t[Je suis le serveur de lancement de jeu.]\n");
+    
     // Récupérer la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -45,6 +48,7 @@ int main(int argc, char *argv[]) {
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
     
-    printf("\n\t[Je suis le fils. J'ai terminé, le père réaffichera le menu pour vous.]\n");
+    // Salutations
+    printf("\n\t[Je suis le serveur de lancement de jeu. J'ai terminé, le serveur principal réaffichera le menu pour vous.]\n");
     return EXIT_SUCCESS;
 }

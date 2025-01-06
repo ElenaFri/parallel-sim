@@ -16,6 +16,9 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
+    // Salutations
+    printf("\n\t[Je suis le serveur de recherche.]\n\n");
+    
     // Récupérer la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -43,13 +46,13 @@ int main(int argc, char *argv[]) {
         
         // Demander si l'utilisateur souhaite télécharger le jeu
         char resp;
-        printf("Télécharger ? (o/n)\n=> ");
+        printf("\tTélécharger ? (o/n)\n=> ");
         scanf(" %c", &resp);
+        
+        printf("\tTéléchargement rapide...\n");
 
         if (resp == 'o' || resp == 'O') {
-            if (downloadingGame(index, gameName) == 0) {
-                printf("\t%s a été téléchargé avec succès.\n", gameName);
-            } else {
+            if (downloadingGame(index, gameName) != 0) {
                 printf("Erreur lors du téléchargement de %s.\n", gameName);
                 return EXIT_FAILURE;
             }
@@ -61,5 +64,7 @@ int main(int argc, char *argv[]) {
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
+	// Salutations
+	printf("\n\t[Je suis serveur de recherche, j'ai terminé.]\n");
     return EXIT_SUCCESS;
 }

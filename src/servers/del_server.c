@@ -18,6 +18,9 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
+    // Salutations
+    printf("\n\t[Je suis le serveur de suppression.]\n\n");
+    
 	// Récupérer la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -56,5 +59,8 @@ int main(int argc, char *argv[]) {
     
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
+    
+    // Salutations
+    printf("\n\t[Je suis le serveur de suppression, j'ai terminé.]\n");
     return EXIT_SUCCESS;
 }
