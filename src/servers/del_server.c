@@ -46,7 +46,6 @@ int main(int argc, char *argv[]) {
 	}
 
 	// Si le jeu a été téléchargé, libérer le code
-    free(globMem->games[i].code);
     globMem->games[i].code = NULL;
     globMem->gameStatuses[i] = OP_UNAVAILABLE;
 

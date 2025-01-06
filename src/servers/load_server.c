@@ -8,8 +8,6 @@
 #include "game.h"
 #include "init.h"
 
-extern int gamesOnServer;
-
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 int main(int argc, char *argv[]) {
 	// Vérification de l'argument
@@ -44,6 +42,7 @@ int main(int argc, char *argv[]) {
 		int i = getGameIndex(newGame);
 		printf("\tTéléchargement depuis %s...\n", url);
 		downloadingGame(i, newGame);
+		globMem->gameStatuses[i] = OP_READY;
 		return EXIT_SUCCESS;
 	}
 	

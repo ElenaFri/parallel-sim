@@ -215,11 +215,7 @@ int executeRequest(OpRequest op) {
             if (op.code != 2) { // l'affichage des jeux disponibles n'ayant pas de paramètre ''game_name'
 				globMem->gameStatuses[index] = OP_FAILED;
 			} 
-		} else if (op.code == 3) {
-				globMem->gameStatuses[index] = OP_READY;
-        } else {
-				globMem->gameStatuses[index] = OP_COMPLETE;
-        }
+		}
     }
 
     return 0;
