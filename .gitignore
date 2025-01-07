@@ -6,3 +6,9 @@
 *.swo
 *~
 games_sim
+search_server
+list_server
+load_server
+del_server
+play_solo_server
+play_combat_server

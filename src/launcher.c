@@ -134,15 +134,15 @@ void opponentsQuit() {
 // Crée une nouvelle session
 void initSession(char* game, char* player2) {
     // Vérification des pointeurs
-    if (game == NULL || myself == NULL) {
-        fprintf(stderr, "Erreur : des arguments NULL détectés.\n");
-        return; // ou exit(-1) selon la logique de votre programme
+    if (game == NULL) {
+        fprintf(stderr, "Erreur : un argument NULL détecté.\n");
+        return;
     }
 
     if (session_count >= MAX_SESSION_LENGTH) {
         printf("\tDésolé, vous avez épuisé votre limite de jeux.\n");
         freeAllSessions();
-        exit(-1);
+        return;
     }
 
     // Assurez-vous de n'allouer de la mémoire qu'une seule fois
@@ -150,15 +150,14 @@ void initSession(char* game, char* player2) {
         sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
         if (sessions == NULL) {
             fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
-            exit(-1);
+            return;
         }
     }
 
     // Copie sécurisée pour éviter les problèmes de truncation
     strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game) - 1);
     sessions[session_count].game[sizeof(sessions[session_count].game) - 1] = '\0'; // S'assurer que la chaîne est terminée
-
-    strncpy(sessions[session_count].me, myself->name, sizeof(sessions[session_count].me) - 1);
+    strncpy(sessions[session_count].me, "Tintin", sizeof(sessions[session_count].me) - 1);
     sessions[session_count].me[sizeof(sessions[session_count].me) - 1] = '\0'; // S'assurer que la chaîne est terminée
 
     if (player2 == NULL) {
@@ -227,42 +226,4 @@ void viewHistory() {
             printf("%-10s \n", sessions[i].player2);
         }
     }
-}
-
-// Simule un jeu sans adversaire
-void playSolo(char* name) {
-		printf("\n========%s : MODE SOLO\n", name);
-		initSession(name, NULL);
-		for (int i = 0; i < 20; i++) {
-			fflush(stdout);
-			sleep(1); // 20 secondes au total, comme demandé par le CdC
-			printf(".");
-		}
-		printf("\n");
-		obtainScore();
-		viewScore();
-		
-		// Signaler que le thread a terminé
-		pthread_mutex_lock(&mutex);
-		threadFinished = 1;
-		pthread_cond_signal(&cond);
-		pthread_mutex_unlock(&mutex);
-}
-
-// Charge le jeu en mémoire et le lance en interaction avec un autre joueur
-void playCombat(char* name) {
-		printf("\n========%s : MODE COMBAT\n", name);
-		int opponent = chooseOpponent();
-		initSession(name, opponents[opponent]->name);
-		printf("Appuyez pour connaître le résultat.");
-		while (getchar() != '\n'); // pour consommer les données d'avant
-		getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée', comme demandé par le CdCs
-		obtainScore();
-		viewScore();
-		
-		// Signaler que le thread a terminé
-		pthread_mutex_lock(&mutex);
-		threadFinished = 1;
-		pthread_cond_signal(&cond);
-		pthread_mutex_unlock(&mutex);
 }
