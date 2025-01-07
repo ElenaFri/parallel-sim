@@ -6,7 +6,7 @@
     - Créer une base de données, exploitée par la suite ;
     - Consulter cette base soit pour
 		- afficher la liste intégrale des jeux disponibles, ou pour
-		- télécharger un ou plusieurs jeux proposés, un par un ;
+		- télécharger un ou plusieurs jeux proposés ;
     - Effacer le jeu téléchargé - sans pour autant toucher à la base de données créée au lancement du serveur ;
     - Lancer un jeu téléchargé, pour jouer en solo ou contre un autre joueur.
 - Le client impose une exécution des opérations **en parallèle**.
@@ -46,6 +46,7 @@ _(à modifier)_
 _à fournir_
 
 ## Livrables
+
 
 - Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_3_0_network_socket`. C'est la dernière version du serveur, fonctionnant à distance.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`

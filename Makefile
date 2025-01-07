@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -pedantic -Wextra -Wsign-compare -O3 -Wno-implicit-function-declaration
+CFLAGS = -Wall -pedantic -Wextra -Wsign-compare -O3 -march=native -Wno-implicit-function-declaration
 
 SRC_DIR = src
 INC_DIR = include
