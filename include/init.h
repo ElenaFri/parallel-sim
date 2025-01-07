@@ -2,9 +2,10 @@
 
 #include "game.h"
 
-#define DEBUG printf("debug: %s %d\n", __func__, __LINE__);
+#define DEBUG printf("Line %d: WTF?\n", __LINE__);
 
 extern Memory* globMem;
+extern int shmid; // mémoire partagée
 
 // À faire avant le commencer
 void initGlobalMemory();

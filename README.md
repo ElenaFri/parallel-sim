@@ -13,34 +13,38 @@
 	- Un serveur dédié répond de chaque opération.
 	- Les serveurs sont toujours actifs : le serveur principal va juste leur transférer les arguments des opérations à exécuter.
 
-### Compléments apportés par PG le 25/10
+### Solution
 
-- La parallélisation pour **v2.2** se fait avec des pipes.
+La parallélisation pour **v2.2** se fait avec des pipes.
 
 ## Contrôles
 
 La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.
 
-#### Explication des points du menu :
+## Code
 
-_ À modifier cette partie :_
-_1. Permet de vérifier si un jeu est bien dans la base. Attention, dans cette première version du programme, il est impératif de saisir le nom du jeu correctement, en entier et en respectant la casse. Si le jeu est disponible, le serveur propose de le télécharger dans la foulée - mais le joueur peut tout à fait refuser de le faire._
+Cette version présente les modifications suivantes par rapport à la version de base :
 
-_2. Affiche tous les jeux enregistrées dans la base de données du serveur, y compris ceux rajoutés par le joueur pendant la session. Sont affichés pour chaque jeu son statut (converti en français : _Indisponible_, _Prêt_, _En attente_, _En cours de traitement_, _Terminé_, _Erreur_) et la taille du code en MiO._
+_(à modifier, bien sûr)_
 
-_3. Permet d'ajouter et de télécharger un jeu qui n'est pas proposé directement sur le serveur. Le lien de téléchargement, ainsi que le nom du jeu sont fournis par le joueur. Des contraintes de syntaxes minimales sont à respecter en saisissant l'URL, sinon le joueur est obligé soit de recommencer la saisie, soit d'abandonner._
-
-_4. Efface un jeu téléchargé. Attention, il est impossible de supprimer un jeu de la base des données depuis le menu ! Seul son code sera effacé de la mémoire._
-
-_5. Lance un jeu (saisi au clavier quand demandé) en mode solo, _i.e._ contre l'ordinateur. On ne peut lancer, bien entendu, qu'un jeu qui a été téléchargé au préalable, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il suffit d'attendre la fin du jeu. Dans notre simulation, ce dernier dure 20 secondes._
-
-_6. Lance un jeu (saisi au clavier quand demandé) en mode combat, _i.e._ contre un adversaire pioché au sort dans la liste des personnes présentes sur le serveur - qui sont tous des personnages de la BD éponyme. Même principe que pour le jeu en solo : le jeu doit avoir été téléchargé, mais le jouer peut le faire immédiatement s'il le souhaite. Pour afficher le résultat de la partie, il faut appuyer sur la touche `Enter`._
-
-_7. Permet de quitter le serveur. Celui-ci affiche un recapitulatif des parties jouées, les deux modes confondus (numéro de la partie, nom du jeu, adversaire, gagnant) et salue le joueur avant de couper._
+- Dans `servers.c` :
+	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiées, en utilisant _execv()_ ou _system()_ ;
+	- En adéquation avec ce comportement modifié, les fonctions implémentant les opérations du serveur ( _searchGame(), listGames(), loadGame(), delGame()_ ) ont été supprimées ;
+	- Du code implémentant la mémoire partagée a été rajouté ;
+	- Ajouté également des messages à l'attention de l'utilisateur, révélant la présence et les actions du serveur principal, opposé aux serveurs spécialisés ;
+- Dans `launcher.c` :
+	- Les fonctions implémentant les opérations du serveur ( _playSolo(), playCombat()_ ) ont été supprimées ;
+- Dans le répertoire `servers/` nouvellement créé dans `src/` et `obj/`, respectivement :
+	- Un fichier `*.c` par opération a été créée dans le répertoire des sources, encapsulant la logique de chaque opération distincte, qu'il s'agisse de celles bloquantes ou non-bloquantes ;
+	- De même dans le répertoire des fichiers objets, un fichier `*.o` est créé à la compilation, pour chaque serveur spécialisé ;
+	- Du code implémentant la mémoire partagée a été rajouté aux serveurs, la bibliothèque `sys/shm.h` nécessaire au fonctionnement de celle-ci, importée ;
+	- Tous les serveurs sont verbeux et affichent des informations sur leurs actions ;
+- Dans _Makefile_ :
+	- Le fichier Makefile a été modifié de manière à inclure la compilation des nouveaux exécutables (la différence majeure étant que, justement, ils sont plusieurs à partir de cette version).
 
 ## Captures d'écran
 
-_À fournir_
+_à fournir_
 
 ## Livrables
 

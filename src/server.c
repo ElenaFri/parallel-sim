@@ -1,27 +1,23 @@
 #include "init.h"
-#include "launcher.h"
 #include "server.h"
 
-pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
-int threadFinished = 0;
 int gamesDownloaded = 0;
 
 // Initialise la requête avec le code, les autres champs restant vierges
 void initRequest(int code, OpRequest* request) {
-	request->code = code;
-	request->name[0] = '\0';
-	request->url[0] = '\0';
-	if (code == 5 || code == 6) {
-		request->flag = 0;
-	} else {
-		request->flag = 1;
-	}
+    if (code < 1 || code > 6) { // vérifier la validité du code
+        fprintf(stderr, "Code d'opération non valide: %d\n", code);
+        return;
+    }
+    request->code = code;
+    request->name[0] = '\0';
+    request->url[0] = '\0';
+    request->flag = (code == 5 || code == 6) ? 0 : 1;
 }
 
 // Renvoie l'indice du jeu dans le tableau
 int getGameIndex(char* name) {
-		for (int i = 0; i < gamesOnServer; i++) {
+		for (int i = 0; i < GAMES_NB; i++) {
 			if (strcmp(globMem->games[i].name, name) == 0) {
 					return i;
 			}
@@ -78,7 +74,7 @@ void menu() {
 				char url [256];
 				scanf("%s", url);
 				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
+				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0) {
 						char c;
 						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
 						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
@@ -104,6 +100,7 @@ void menu() {
                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
 			   char resp;
 			   scanf(" %c", &resp);
+			   printf("\tTéléchargement rapide...\n");
 			   if(resp == 'o' || resp == 'O') {
 					if (downloadingGame(index, name) != 0) {
 						return;
@@ -131,96 +128,101 @@ void menu() {
 	}
 }
 
-// Fonction de thread
-void* runGame(void* args) {
-    OpRequest* request = (OpRequest*)args; // Convertit l'argument en OpRequest*
-    
-    if (request->code != 0) {
-        printf("\n\t[Lancement du jeu en parallèle, dans un thread.]\n");
-        if (request->code == 5) {
-            playSolo(request->name);
-        } else {
-            playCombat(request->name);
-        }
-    }
-    
-    free(request); // Libération de l'espace mémoire alloué pour OpRequest
-    return NULL;
-}
-
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
-    globMem->gameStatuses[index] = OP_PENDING;
-    int result = -1;
 
-    if (op.flag == 0) { // Opération non bloquante
-        pthread_t thread;
+	if (index >= 0) {
+		globMem->gameStatuses[index] = OP_PENDING;
+	}
 
-        // Allocation de la mémoire pour OpRequest et copie des données
-        OpRequest* request = malloc(sizeof(OpRequest));
-        if (request == NULL) {
-            perror("Erreur d'allocation de mémoire");
-            globMem->gameStatuses[index] = OP_FAILED; 
+    // Récupérer et définir l'ID de la mémoire partagée dans la variable d'environnement
+    char shmid_str[10];
+    snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
+    setenv("SHM_ID", shmid_str, 1); // Créer une variable d'environnement pour l'ID de mémoire partagée
+
+    if (op.flag == 0) { // Opération non-bloquante
+        int pid = fork();
+        if (pid < 0) {
+            perror("Fork failed");
+            globMem->gameStatuses[index] = OP_FAILED;
             return -1;
-        }
-        *request = op; // Copie des données de op dans request
+        } else if (pid == 0) { // Processus fils
+            globMem = (Memory*)shmat(shmid, NULL, 0); // attacher la mémoire partagée avec transtypage
+            if (globMem == (Memory *)-1) {
+                perror("shmat failed in child");
+                return -1;
+            }
 
-        // Création du thread
-        result = pthread_create(&thread, NULL, runGame, request);
-        if (result != 0) {
-            perror("Erreur lors de la création du thread");
-            globMem->gameStatuses[index] = OP_FAILED; // Mettre l'état à OP_FAILED
-            free(request);
-            return -1;
+            char *command = NULL;
+            char *args[] = {NULL, op.name, NULL};
+
+            if (op.code == 5) {
+                command = "./play_solo_server";
+            } else if (op.code == 6) {
+                command = "./play_combat_server";
+            }
+
+            if (command) {
+                args[0] = command;
+                execv(command, args); 
+                perror("Exec failed");
+                return -1;
+            }
+            exit(0);
+        } else { // Processus père
+            printf("\n\t[Je suis le serveur principal. Le jeu est lancé par le serveur dédié.]\n");
+            globMem->gameStatuses[index] = OP_RUNNING;
+            int status;
+            waitpid(pid, &status, 0); // attendre le fils
+            if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+                globMem->gameStatuses[index] = OP_COMPLETE;
+            } else {
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
         }
-        // Attendre que le jeu soit terminé
-		pthread_mutex_lock(&mutex);
-		while (!threadFinished) {
-			pthread_cond_wait(&cond, &mutex);
-		}
-		printf("\n\t[Fin de thread.]\n");
-		pthread_mutex_unlock(&mutex);
-		threadFinished = 0;
-    } else { // Opération bloquante
+    } else { // Opération bloquante       
+        const char *command = NULL;
+        char commandStr[256];
+
         switch (op.code) {
             case 1:
-                result = searchGame(op.name);
+                command = "./search_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
                 break;
             case 2:
-                result = listGames();
+                command = "./list_server";
+                strcpy(commandStr, command);
                 break;
             case 3:
-                result = loadGame(op.url);
+                command = "./load_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.url);
                 break;
             case 4:
-                result = delGame(op.name);
+                command = "./del_server";
+                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
                 break;
             default:
+                fprintf(stderr, "Unknown operation code.\n");
+                globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
         }
+
+        if (system(commandStr) == -1) {
+            fprintf(stderr, "Execution error: %s\n", commandStr);
+            if (op.code != 2) { // l'affichage des jeux disponibles n'ayant pas de paramètre ''game_name'
+				globMem->gameStatuses[index] = OP_FAILED;
+			} 
+		}
     }
-    
-    if (result == -1) { // Seules les erreurs sont gérées ici
-        globMem->gameStatuses[index] = OP_FAILED;
-    } else {
-        globMem->gameStatuses[index] = OP_COMPLETE;
-    }
-    
+
     return 0;
 }
 
 // Termine le jeu
 void end() {
-	viewHistory();
-	printf("\n\t[Je suis le serveur, qui vous dis au revoir...\n");
-	if (session_count == 1) {
-		printf("\t Mon thread m'a bien aidé !]\n");
-	} else if (session_count > 1){
-		printf("\t Mes %d threads m'ont bien aidé !]\n", session_count);
-	} else {
-		printf("\t Personne n'a joué cette fois-ci, dommage.]\n");
-	}
+	//viewHistory();
+	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
 	printf("\tÀ BIENTÔT !\n\n");
 	quit();
 	clean();
@@ -264,104 +266,4 @@ int downloadingGame(int index, char* newGame) {
 				printf("Erreur : problème d'allocation");
 				return -1;
 		}
-}
-
-// Recherche un jeu par son nom passé en paramètre dans la base des données
-// Retour : -1 sur un échec, 0 en cas de succès
-int searchGame(char* name) {
-		int index = getGameIndex(name);
-    if (index == -1) {
-				printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n");
-				return -1;
-		} else if (index >= 0 && index < gamesOnServer) {
-        printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
-        printf("\tTélécharger ? o/n\n=> ");
-				char resp;
-				scanf(" %c", &resp);
-
-				if(resp == 'o' || resp == 'O') {
-						downloadingGame(index, name);
-				} else {
-					  printf("\t%s ne sera pas téléchargé.\n", name);
-				}
-				return 0;
-		} else { // Si une autre valeur est retournée, ce n'est pas normal
-				printf("Erreur d'indexation : %d\n", index);
-				return -1;
-		}
-}
-
-// Affiche la liste des jeux disponibles, téléchargés ou pas
-// Retour : -1 sur un échec, nombre de jeux téléchargés en cas de succès
-int listGames() {
-	  // Vérifier le nombre de jeux disponibles
-    printf("\n\tLecture de la base de données...\n");
-    sleep(1); // Temporisation demandée
-    if (gamesOnServer == 0) {
-        printf("\tAucun jeu disponible.\n");
-        return -1;
-    }
-
-    // Afficher l'en-tête
-    printf("\tJeux disponibles sur le serveur :\n");
-    printf("| N° | Nom du jeu                | Statut                    | Taille     |\n");
-    printf(" -------------------------------------------------------------------------\n");
-
-    // Afficher le tableau
-    for (int i = 0; i < gamesOnServer; i++) {
-        // Compter les jeux téléchargés
-        if (globMem->games[i].code != NULL) {
-            gamesDownloaded++;
-        }
-
-        // Afficher les détails du jeu avec un formatage convenable
-        printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
-            i + 1,
-            globMem->games[i].name,
-            statusToString(globMem->gameStatuses[i]),
-            globMem->games[i].size);
-    }
-    return gamesDownloaded;
-}
-
-// Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
-// Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
-// À corriger : mettre la contrainte unique sur le nom du jeu.
-int loadGame(char* url) {
-		if (url != NULL) {
-				char newGame[25];
-				int i = gamesOnServer;
-				printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
-				scanf("%s", newGame);
-
-				addGame(newGame, globMem);
-				printf("\tTéléchargement depuis %s...\n", url);
-				downloadingGame(i, newGame);
-				return gamesOnServer;
-		}
-		return -1;
-}
-
-// Supprime le jeu donné par son nom de la base de données
-// Retour : -1 sur un échec, taille du jeu en Mio en cas de succès
-float delGame(char* name) {
-		printf("\tTentative de suppression du code...\n");
-		sleep(2); // temporisation demandée
-
-		int i = getGameIndex(name);
-		if (globMem->games[i].code == NULL) {
-				printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
-				return -1;
-		}
-
-		// Si le jeu a été téléchargé, libérer le code
-    free(globMem->games[i].code);
-    globMem->games[i].code = NULL;
-    globMem->gameStatuses[i] = OP_UNAVAILABLE;
-
-    // Mettre à jour le compteur des téléchargements
-    gamesDownloaded--;
-
-    printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
-    return globMem->games[i].size;
 }
