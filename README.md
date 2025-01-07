@@ -38,7 +38,7 @@ Le serveur est toujours issu d’un seul code mais intègre le partage de mémoi
 
 #### v2.1 : branche v_2_1_multi_execv
 
-Chaque serveur est spécialisé dans une opération (un serveur CombatServ, un serveur Jeu-Serv...) avec des codes différents du coup : le serveur principal, qui ne contient plus le code correspondant aux opérations, devra lancer le serveur dédié à chaque exécution d’une opération en lui transférant les arguments de celle-ci dont le code du jeu si nécessaire.
+Chaque serveur est spécialisé dans une opération (search_server, list_server, play_solo_server, play_combat_server...) avec des codes différents du coup : le serveur principal, qui ne contient plus le code correspondant aux opérations, devra lancer le serveur dédié à chaque exécution d’une opération en lui transférant les arguments de celle-ci dont le code du jeu si nécessaire.
 
 #### v2.2 : branche v_2_2_multi_pipe
 
