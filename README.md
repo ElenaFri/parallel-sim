@@ -43,7 +43,13 @@ Cette version présente les modifications suivantes par rapport à la version de
 
 ## Captures d'écran
 
-_À fournir_
+Recherche (et téléchargement) d'un jeu :
+
+![Search Server](screenshots/search_server.png)
+
+Partie avec adversaire humain :
+
+![Play Server](screenshots/play_combat_server.png)
 
 ## Livrables
 
