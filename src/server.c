@@ -74,7 +74,7 @@ void menu() {
 				char url [256];
 				scanf("%s", url);
 				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0) {
+				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 &&strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) {
 						char c;
 						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
 						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
