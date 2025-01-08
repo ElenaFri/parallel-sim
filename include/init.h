@@ -1,15 +1,23 @@
+// init.h
 #pragma once
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "game.h"
 
-#define DEBUG printf("Line %d: WTF?\n", __LINE__);
+/* Fonctions */
+// Initialisation & libération de la mémoire
+void initGame(char* name, Game* game);
+void freeGame(Game* game);
+// Remplissage & libération de la base de données
+void addGame(char* name, Memory* mem);
+void populate(Memory* mem);
+void freeMemory(Memory* mem);
+// Convertit les statuts (numériques) en chaîne de caractères
+const char* statusToString(Status status);
 
-extern Memory* globMem;
-extern int shmid; // mémoire partagée
-
-// À faire avant le commencer
+/* Fonctions supplémentaires */
 void initGlobalMemory();
 void showPrompt();
-
-// À faire à la fin
 void clean();

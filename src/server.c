@@ -1,269 +1,279 @@
+// server.c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include "init.h"
 #include "server.h"
+#include "communication.h"
+#include "common.h"
 
-int gamesDownloaded = 0;
-
-// Initialise la requête avec le code, les autres champs restant vierges
-void initRequest(int code, OpRequest* request) {
-    if (code < 1 || code > 6) { // vérifier la validité du code
-        fprintf(stderr, "Code d'opération non valide: %d\n", code);
-        return;
-    }
-    request->code = code;
-    request->name[0] = '\0';
-    request->url[0] = '\0';
-    request->flag = (code == 5 || code == 6) ? 0 : 1;
-}
-
-// Renvoie l'indice du jeu dans le tableau
-int getGameIndex(char* name) {
-		for (int i = 0; i < GAMES_NB; i++) {
-			if (strcmp(globMem->games[i].name, name) == 0) {
-					return i;
-			}
-		}
-		return -1; // si le jeu n'a pas été trouvé
-}
-
-// Affiche les lignes du menu
-void viewMenu() {
-	printf("\n1 - Rechercher un jeu\n");
-    printf("2 - Afficher tous les jeux disponibles\n");
-    printf("3 - Télécharger un nouveau jeu\n");
-    printf("4 - Effacer un jeu téléchargé\n");
-    printf("5 - Lancer un jeu en solo\n");
-    printf("6 - Lancer un jeu en mode combat\n");
-    printf("7 - Quitter\n\t");
-}
-
-// Menu des opérations
-void menu() {
-    int code;
-    char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
-    prompt:
-    viewMenu();
-    
-	while(1) {
-    // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
-		scanf("%1s", codeStr); // déconseillé mais...
-		//if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
-			//continue;
-		//}
-		code = atoi(codeStr);
-
-		// Si on décide de quitter
-		if (code == 7) {
-			 end();
-			 return;
-		}
-
-		// Initialisation de la demande
-		char* name = malloc(25 * sizeof(char));
-		char* url = calloc(200, sizeof(char));
-		OpRequest request;
-		initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
-
-		// Vérifications
-		if (!(code >=0 && code <=7)) {
-				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
-				free(name);
-				free(url);
-		} else if (code == 3) {
-				fetch_url:
-				printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
-				char url [256];
-				scanf("%s", url);
-				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) {
-						char c;
-						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
-						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
-						scanf("%c", &c);
-						if(c == 'm' || c == 'M') {
-								goto prompt;
-						} else {
-								goto fetch_url;
-						}
-				} else {
-						strncpy(request.url, url, sizeof(request.url) - 1);
-						request.url[sizeof(request.url) - 1] = '\0';
-				}
-    } else if (code == 1 || code == 4 || code == 5 || code == 6) { // Pour la plupart des actions, on a besoin du nom du jeu
-        printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
-        scanf("%s", name);
-        strncpy(request.name, name, sizeof(request.name) - 1);
-        request.name[sizeof(request.name) - 1] = '\0';
-        if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-			int index = getGameIndex(name);
-            if (globMem->games[index].code == NULL) {
-               printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
-               printf("\tVoulez-vous le télécharger ? o/n\n=> ");
-			   char resp;
-			   scanf(" %c", &resp);
-			   printf("\tTéléchargement rapide...\n");
-			   if(resp == 'o' || resp == 'O') {
-					if (downloadingGame(index, name) != 0) {
-						return;
-					} else {	   
-						goto execution;
-					}
-			   } else {
-					printf("\tDans ce cas, choisissez autre chose.\n");
-			   }
-               free(name);
-               free(url);
-               goto prompt;
-            }
-	
-         }
-		}
-		// Exécution
-		execution:
-		free(name);
-		free(url);
-		code = 0;
-		if(executeRequest(request) == 0) {
-			goto prompt;
-		}
-	}
-}
-
-// Exécute la demande d'opération passée en paramètre
+/* Fonction executeRequest envoie OpRequest au serveur dédié approprié via les pipes et reçoit OpResponse */
 int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
 
-	if (index >= 0) {
-		globMem->gameStatuses[index] = OP_PENDING;
-	}
+    if (index >= 0) {
+        globMem->gameStatuses[index] = OP_PENDING;
+    }
 
-    // Récupérer et définir l'ID de la mémoire partagée dans la variable d'environnement
-    char shmid_str[10];
-    snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
-    setenv("SHM_ID", shmid_str, 1); // Créer une variable d'environnement pour l'ID de mémoire partagée
+    OpResponse response;
+    memset(&response, 0, sizeof(OpResponse));
 
-    if (op.flag == 0) { // Opération non-bloquante
-        int pid = fork();
-        if (pid < 0) {
-            perror("Fork failed");
-            globMem->gameStatuses[index] = OP_FAILED;
-            return -1;
-        } else if (pid == 0) { // Processus fils
-            globMem = (Memory*)shmat(shmid, NULL, 0); // attacher la mémoire partagée avec transtypage
-            if (globMem == (Memory *)-1) {
-                perror("shmat failed in child");
+    switch (op.code) {
+        case 1: { // Recherche
+            // Ouvrir le pipe d'entrée pour SearchServ
+            int fd_input = open(SEARCH_SERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée SearchServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
             }
-
-            char *command = NULL;
-            char *args[] = {NULL, op.name, NULL};
-
-            if (op.code == 5) {
-                command = "./play_solo_server";
-            } else if (op.code == 6) {
-                command = "./play_combat_server";
-            }
-
-            if (command) {
-                args[0] = command;
-                execv(command, args); 
-                perror("Exec failed");
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée SearchServ échouée");
+                close(fd_input);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
             }
-            exit(0);
-        } else { // Processus père
-            printf("\n\t[Je suis le serveur principal. Le jeu est lancé par le serveur dédié.]\n");
-            globMem->gameStatuses[index] = OP_RUNNING;
-            int status;
-            waitpid(pid, &status, 0); // attendre le fils
-            if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+            close(fd_input);
+
+            // Ouvrir le pipe de sortie pour SearchServ
+            int fd_output = open(SEARCH_SERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie SearchServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie SearchServ échouée");
+                close(fd_output);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                printf("\t%s est disponible.\n", op.name);
+            } else {
+                printf("\t%s n'est pas disponible.\n", op.name);
+            }
+            break;
+        }
+        case 2: { // Liste
+            // Ouvrir le pipe d'entrée pour ListServ
+            int fd_input = open(LIST_SERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée ListServ échouée");
+                return -1;
+            }
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée ListServ échouée");
+                close(fd_input);
+                return -1;
+            }
+            close(fd_input);
+
+            // Ouvrir le pipe de sortie pour ListServ
+            int fd_output = open(LIST_SERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie ListServ échouée");
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie ListServ échouée");
+                close(fd_output);
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                printf("\tListe des jeux disponibles et téléchargés :\n%s\n", response.message);
+            } else {
+                printf("\tErreur lors de l'affichage de la liste des jeux.\n");
+            }
+            break;
+        }
+        case 3: { // Ajout
+            // Ouvrir le pipe d'entrée pour JeuServ
+            int fd_input = open(JEUSERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée JeuServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée JeuServ échouée");
+                close(fd_input);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_input);
+
+            // Ouvrir le pipe de sortie pour JeuServ
+            int fd_output = open(JEUSERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie JeuServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie JeuServ échouée");
+                close(fd_output);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                globMem->games[index].size = response.size;
+                globMem->gameStatuses[index] = OP_READY;
+                printf("\t%s téléchargé avec succès. Taille : %.2f Mio\n", op.name, response.size);
+            } else {
+                printf("\tErreur lors du téléchargement de %s.\n", op.name);
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
+            break;
+        }
+        case 4: { // Suppression
+            // Ouvrir le pipe d'entrée pour DelServ
+            int fd_input = open(DEL_SERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée DelServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée DelServ échouée");
+                close(fd_input);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_input);
+
+            // Ouvrir le pipe de sortie pour DelServ
+            int fd_output = open(DEL_SERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie DelServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie DelServ échouée");
+                close(fd_output);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                globMem->games[index].size = 0.0;
+                globMem->gameStatuses[index] = OP_UNAVAILABLE;
+                printf("\t%s a été supprimé avec succès.\n", op.name);
+            } else {
+                printf("\tErreur lors de la suppression de %s.\n", op.name);
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
+            break;
+        }
+        case 5: { // Lancer un jeu en solo
+            // Ouvrir le pipe d'entrée pour PlaySoloServ
+            int fd_input = open(PLAY_SOLO_SERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée PlaySoloServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée PlaySoloServ échouée");
+                close(fd_input);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_input);
+
+            // Ouvrir le pipe de sortie pour PlaySoloServ
+            int fd_output = open(PLAY_SOLO_SERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie PlaySoloServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie PlaySoloServ échouée");
+                close(fd_output);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                printf("\tRésultat du jeu en solo : %s\n", response.message);
                 globMem->gameStatuses[index] = OP_COMPLETE;
             } else {
+                printf("\tErreur lors de la simulation du jeu en solo.\n");
                 globMem->gameStatuses[index] = OP_FAILED;
             }
+            break;
         }
-    } else { // Opération bloquante       
-        const char *command = NULL;
-        char commandStr[256];
-
-        switch (op.code) {
-            case 1:
-                command = "./search_server";
-                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
-                break;
-            case 2:
-                command = "./list_server";
-                strcpy(commandStr, command);
-                break;
-            case 3:
-                command = "./load_server";
-                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.url);
-                break;
-            case 4:
-                command = "./del_server";
-                snprintf(commandStr, sizeof(commandStr), "%s %s", command, op.name);
-                break;
-            default:
-                fprintf(stderr, "Unknown operation code.\n");
-                globMem->gameStatuses[index] = OP_FAILED;
+        case 6: { // Lancer un jeu en mode combat
+            // Ouvrir le pipe d'entrée pour PlayCombatServ
+            int fd_input = open(PLAY_COMBAT_SERV_INPUT, O_WRONLY);
+            if (fd_input < 0) {
+                perror("Ouverture du pipe d'entrée PlayCombatServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
-        }
+            }
+            // Envoyer la demande
+            if (write(fd_input, &op, sizeof(OpRequest)) == -1) {
+                perror("Écriture dans le pipe d'entrée PlayCombatServ échouée");
+                close(fd_input);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_input);
 
-        if (system(commandStr) == -1) {
-            fprintf(stderr, "Execution error: %s\n", commandStr);
-            if (op.code != 2) { // l'affichage des jeux disponibles n'ayant pas de paramètre ''game_name'
-				globMem->gameStatuses[index] = OP_FAILED;
-			} 
-		}
+            // Ouvrir le pipe de sortie pour PlayCombatServ
+            int fd_output = open(PLAY_COMBAT_SERV_OUTPUT, O_RDONLY);
+            if (fd_output < 0) {
+                perror("Ouverture du pipe de sortie PlayCombatServ échouée");
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            // Lire la réponse
+            if (read(fd_output, &response, sizeof(OpResponse)) == -1) {
+                perror("Lecture depuis le pipe de sortie PlayCombatServ échouée");
+                close(fd_output);
+                if (index >= 0) globMem->gameStatuses[index] = OP_FAILED;
+                return -1;
+            }
+            close(fd_output);
+
+            if (response.result == 0) {
+                printf("\tRésultat du jeu en mode combat : %s\n", response.message);
+                globMem->gameStatuses[index] = OP_COMPLETE;
+            } else {
+                printf("\tErreur lors du lancement du jeu en mode combat.\n");
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
+            break;
+        }
+        default:
+            fprintf(stderr, "Code d'opération inconnu : %d\n", op.code);
+            if (index >= 0) {
+                globMem->gameStatuses[index] = OP_FAILED;
+            }
+            return -1;
     }
 
     return 0;
-}
-
-// Termine le jeu
-void end() {
-	//viewHistory();
-	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
-	printf("\tÀ BIENTÔT !\n\n");
-	quit();
-	clean();
-}
-
-// Simule la barre de chargement
-void printDownloadProgress() {
-		int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges
-		int steps = 50; // pas à afficher pour la barre
-		int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
-		printf("\t[");
-		fflush(stdout); // S'assurer que le buffer est vidé pour un affichage immédiat
-		for (int i = 0; i <= steps; i++) {
-			printf("#");
-			fflush(stdout);
-			usleep(durationStep); // usleep() permet une temporisation plus précise
-		}
-		printf("]\n");
-}
-
-// Simule le téléchargement d'un jeu et son enregistrement en tant que téléchargé, à partir de
-// son index
-// Renvoie -1 si erreur, 0 si tout s'est bien passé
-int downloadingGame(int index, char* newGame) {
-	free(globMem->games[index].code); // par précaution
-    int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
-    globMem->games[index].code = malloc(sizeInInt + 1);
-    if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
-				// ..modifier le statut du jeu téléchargé
-				globMem->gameStatuses[index] = OP_READY;
-        // ..remplir code avec '*' selon la taille en Mo
-        for (int j = 0; j < sizeInInt; j++) {
-            globMem->games[index].code[j] = '*';
-        }
-        globMem->games[index].code[sizeInInt] = '\0';
-				// ..afficher la barre de téléchargement
-				printDownloadProgress();
-				printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
-				return 0;
-		} else {
-				printf("Erreur : problème d'allocation");
-				return -1;
-		}
 }

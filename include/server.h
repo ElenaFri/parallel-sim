@@ -1,36 +1,53 @@
+// server.h
 #pragma once
 
-#include <unistd.h> // pour usleep()
-
-#include "game.h"
-
-extern int gamesDownloaded;
+#include <stdbool.h> // pour manipuler les booléens plus aisément
+#include "init.h"
 
 /* Structures */
 typedef struct {
-	int code; // Code de l'opération : 1-recherche, 2-liste, 3-ajout,
-					// 4-suppression, 5-simulation solo, 6-simulation combat
-	char name[25];
-	char url[200]; // Adresse de téléchargement
-	int flag; // 1 si opération bloquante, 0 si opération non bloquante
-} OpRequest;
+    char name[25];
+    Game* games;
+    bool* scores; // true si gagné, false si perdu
+} Player;
+
+typedef struct {
+    char game[25];
+    char me[25];
+    char player2[25];
+    int winner; // numéro du gagnant, soit 0 (si c'est le joueur) ou 1 (si c'est son adversaire)
+} Session;
+
+/* Variables globales */
+extern Player* myself; // doit obligatoirement être placé après la définition de la struct
+extern Player** opponents; // tableau d'adversaires possibles
+extern Session* sessions; // tableau de parties
+extern int session_count; // nombre de parties
 
 /* Fonctions */
-// Menu des opérations
-void menu();
-void initRequest(int code, OpRequest* request);
-int executeRequest (OpRequest op);
-void end();
+// Initialiser un joueur & libérer la mémoire allouée pour lui
+void initPlayer(Player*player, char* name);
+void freePlayer(Player* player);
 
-// Opérations
-// Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès
-int searchGame(char* name);
-int listGames();
-int loadGame(char* url);
-float delGame(char* name);
+// Rentrer sur le serveur & ressortir
+void enterServer();
+void quit();
 
-// Utilitaires
-int getGameIndex(char* name);
-void viewMenu();
-void printDownloadProgress();
-int downloadingGame(int index, char* newGame);
+// Gérer les adversaires
+void initOpponents();
+void listOpponents();
+int chooseOpponent();
+void opponentsQuit();
+
+// Gérer les parties
+void initSession(char* game, char* player2);
+void freeAllSessions();
+void obtainScore();
+
+// Affichage des résultats
+void viewScore();
+void viewHistory();
+
+// Jouer
+void playSolo(char* name);
+void playCombat(char* name);

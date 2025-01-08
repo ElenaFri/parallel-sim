@@ -1,28 +1,68 @@
+// main.c
 #include <time.h>
+#include <unistd.h>
+#include <stdio.h>
 #include "init.h"
 #include "server.h"
+#include "launcher.h"
+#include "communication.h"
 
-/* games_sim v2.1
- * Simulation multi-serveur d'un serveur de jeux.
- * Avec menu.
- * Exécution des opérations en parallèle par des serveurs dédiés.
- * Utilise execv.
- */
+extern int shmid; // Déclaration de shmid depuis init.c
+
 int main() {
-		// Initialiser le générateur de nombres aléatoires
-		srand(time(NULL));
+    // Initialiser le générateur de nombres aléatoires
+    srand(time(NULL));
 
-		// Initialiser la BDD
-		initGlobalMemory();
+    // Initialiser la base de données des jeux
+    initGlobalMemory();
 
-		// (Re)lancer le menu, jusqu'à ce que le joueur sorte
-		showPrompt();
+    // Définir shmid dans la variable d'environnement pour les serveurs dédiés
+    char shmid_str[20];
+    snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
+    setenv("SHM_ID", shmid_str, 1);
 
-		// Jouer
-		menu();
+    // Créer les pipes nommés pour la communication inter-processus
+    create_fifos();
 
-		// Nettoyer
-		freeAllSessions();
+    // Lancer les serveurs dédiés
+    launch_dedicated_servers();
 
-		return 0;
+    // Afficher le prompt initial
+    showPrompt();
+
+    // Démarrer la boucle principale du menu
+    menu();
+
+    // Nettoyer les sessions et la mémoire partagée
+    freeAllSessions();
+    clean();
+
+    // Supprimer les pipes nommés
+    unlink(COMBAT_SERV_INPUT);
+    unlink(COMBAT_SERV_OUTPUT);
+
+    unlink(JEUSERV_INPUT);
+    unlink(JEUSERV_OUTPUT);
+
+    unlink(SEARCH_SERV_INPUT);
+    unlink(SEARCH_SERV_OUTPUT);
+
+    unlink(LIST_SERV_INPUT);
+    unlink(LIST_SERV_OUTPUT);
+
+    unlink(LOAD_SERV_INPUT);
+    unlink(LOAD_SERV_OUTPUT);
+
+    unlink(DEL_SERV_INPUT);
+    unlink(DEL_SERV_OUTPUT);
+
+    unlink(PLAY_SOLO_SERV_INPUT);
+    unlink(PLAY_SOLO_SERV_OUTPUT);
+
+    unlink(PLAY_COMBAT_SERV_INPUT);
+    unlink(PLAY_COMBAT_SERV_OUTPUT);
+
+    // Ajouter d'autres unlink si nécessaire
+
+    return 0;
 }

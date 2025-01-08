@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -pedantic -Wextra -Wsign-compare -O3 -march=native -Wno-implicit-function-declaration
+CFLAGS = -Wall -pedantic -Wextra -Wsign-compare -O3 -Wno-implicit-function-declaration
 
 SRC_DIR = src
 INC_DIR = include
@@ -40,4 +40,3 @@ create_directories:
 clean:
 	rm -rf $(OBJ_DIR) $(EXEC_GAMES_SIM) $(SERVER_EXEC)
 	rm -f $(OBJ_DIR)/*.o $(OBJ_SERVERS_DIR)/*.o
-
