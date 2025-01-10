@@ -249,6 +249,7 @@ void end() {
 	clean();
 }
 
+
 // Simule la barre de chargement
 void printDownloadProgress() {
 		int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges

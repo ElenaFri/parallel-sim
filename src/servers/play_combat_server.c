@@ -44,7 +44,6 @@ int main() {
 			initSession(request.name, opponents[opponent]->name);
 			printf("Appuyez pour connaître le résultat.");
 			getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
-			
 			obtainScore();
 			viewScore();
 			

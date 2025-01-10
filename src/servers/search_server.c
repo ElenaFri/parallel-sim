@@ -44,18 +44,18 @@ int main() {
             } else {
                 printf("\t%s est disponible pour téléchargement.\n", request.name);
                 // Simuler un téléchargement
-                printf("\tTélécharger ? (o/n)\n=> ");
-                char resp;
-                scanf(" %c", &resp);
-                printf("\tTéléchargement rapide...\n");
-                if (resp == 'o' || resp == 'O') {
+                //printf("\tTélécharger ? (o/n)\n=> ");
+                //char resp;
+                //scanf(" %c", &resp);
+                //if (resp == 'o' || resp == 'O') {
+					printf("\tTéléchargement rapide...\n");
                     if (downloadingGame(index, request.name) != 0) {
                         printf("Erreur de téléchargement de %s.\n", request.name);
                         return EXIT_FAILURE;
                     }
-                } else {
-                    printf("\t%s ne sera pas téléchargé.\n", request.name);
-                }
+                //} else {
+                //    printf("\t%s ne sera pas téléchargé.\n", request.name);
+                //}
             }
             
             printf("\n\t[Je suis le serveur de recherche, j'ai terminé mais je reste en standby.]\n");

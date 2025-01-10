@@ -10,7 +10,7 @@ else
 endif
 
 # Options de compilation supplémentaires
-CFLAGS += -Wall -Wextra -pedantic -Wsign-compare -march=native -Wno-implicit-function-declaration -pthread
+CFLAGS += -Wall -Wextra -pedantic -Wsign-compare -std=c17 -march=native -Wno-implicit-function-declaration -pthread
 
 SRC_DIR = src
 INC_DIR = include
