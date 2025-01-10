@@ -212,10 +212,11 @@ int executeRequest(OpRequest op) {
     }
 
     // Écrire la requête dans le pipe correspondant
-    if (write(pipeFds[index][1], &op, sizeof(OpRequest)) != sizeof(OpRequest)) {
-		perror("Erreur lors de l'écriture dans le pipe");
-		return -1;
-	}
+    ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
+    if (res != sizeof(OpRequest)) {
+        perror("Erreur lors de l'écriture dans le pipe");
+        return -1;
+    }
 
     return 0;
 }
