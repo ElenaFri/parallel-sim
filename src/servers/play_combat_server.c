@@ -29,29 +29,30 @@ int main() {
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecturee dans le pipe");
+            perror("Erreur lors de la lecture dans le pipe");
             break;
         }
 
         if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
-			printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
-			
-			srand(time(NULL));
-			
-			printf("\n========%s : MODE COMBAT\n", request.name);
-			initOpponents(); // béquille...
-			int opponent = chooseOpponent();
-			initSession(request.name, opponents[opponent]->name);
-			printf("Appuyez pour connaître le résultat.");
-			getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
-			obtainScore();
-			viewScore();
-			
-			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-		}
-	}
-	
-	// Détacher de la mémoire partagée avant de quitter
+            printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
+            
+            srand(time(NULL));
+            printf("\n========%s : MODE COMBAT\n", request.name);
+            initOpponents(); // Initialisation des adversaires...
+            int opponent = chooseOpponent();
+            initSession(request.name, opponents[opponent]->name);
+            
+            printf("Appuyez sur 'Entrée' pour connaître le résultat.");
+            obtainScore();
+            fflush(stdout);
+            sleep(3); // on triche... à remplacer par un signal ?
+            viewScore();
+            
+            printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+        }
+    }
+    
+    // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
     return EXIT_SUCCESS;	

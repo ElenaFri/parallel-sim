@@ -47,8 +47,9 @@ int main() {
 				printf("\tTéléchargement depuis %s...\n", request.url);
 				downloadingGame(i, newGame);
 				globMem->gameStatuses[i] = OP_READY;
+				
+				printf("\n\t[Je suis le serveur de téléchargement, j'ai terminé mais je reste en standby.]\n");
 			}
-			printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
 		}
 	}
 
