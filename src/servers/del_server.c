@@ -40,13 +40,13 @@ int main() {
 			printf("\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
 			
 			// Suppression
-			printf("\tTentative de suppression du code...\n");
+			printf("\n\tTentative de suppression du code...\n");
 			sleep(2); // temporisation demandée
 			
 			int i = getGameIndex(request.name);
 
 			if (globMem->games[i].code == NULL) {
-				printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+				printf("\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
 				return EXIT_FAILURE;
 			}
 

@@ -39,10 +39,10 @@ int main() {
             int index = getGameIndex(request.name);
 
             if (index == -1) {
-                printf("\tDésolé, %s n'est pas dans notre base de données.\n", request.name);
+                printf("\n\tDésolé, %s n'est pas dans notre base de données.\n", request.name);
                 continue;
             } else {
-                printf("\t%s est disponible pour téléchargement.\n", request.name);
+                printf("\n\t%s est disponible pour téléchargement.\n", request.name);
                 // Simuler un téléchargement
                 //printf("\tTélécharger ? (o/n)\n=> ");
                 //char resp;

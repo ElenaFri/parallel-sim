@@ -89,9 +89,9 @@ void viewMenu() {
 void menu() {
     int code;
     char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
-    prompt:
     viewMenu();
-
+    
+    prompt:
 	while(1) {
     // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
 		scanf("%1s", codeStr); // déconseillé mais...
@@ -241,7 +241,7 @@ void stopServers() {
 
 // Termine le jeu
 void end() {
-	viewHistory();
+	//viewHistory();
 	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
 	printf("\tÀ BIENTÔT !\n\n");
 	quit();

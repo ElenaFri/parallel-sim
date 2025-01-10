@@ -39,22 +39,36 @@ int main() {
 			// Téléchargement
 			if (request.url != NULL) {
 				// Extraire le nom du jeu
-                char newGame[25]; // tampon pour le nom du nouveau jeu
-                char* start = strstr(request.url, "://"); // trouver "://"
-                char* end = strchr(request.url, '.'); // trouver le premier point
+				char newGame[25]; // tampon pour le nom du nouveau jeu
+				char* start = strstr(request.url, "://"); // trouver "://"
+				char* end = strchr(request.url, '.'); // trouver le premier point
 
-                if (start != NULL && end != NULL && end > start) {
-                    start += 3;
-                    size_t length = end - start < sizeof(newGame) ? end - start : sizeof(newGame) - 1; // calculer la longueur
-                    strncpy(newGame, start, length);
-                    newGame[length] = '\0';
-                    newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
-                } else {
-                    fprintf(stderr, "URL invalide.\n");
-                    continue;
-                }
+				if (start != NULL) {
+					start += 3; // Passer "://"
+					
+					size_t length;
+					if (end != NULL) {
+						// Si le point existe
+						length = end - start;
+					} else {
+						// S'il n'y a pas de point, aller jusqu'à la fin de la chaîne
+						length = strlen(start);
+					}
+					
+					// Pour éviter l'overflow
+					if (length >= sizeof(newGame)) {
+						length = sizeof(newGame) - 1;
+					}
+					
+					strncpy(newGame, start, length);
+					newGame[length] = '\0';
+					newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
+				} else {
+					fprintf(stderr, "URL invalide.\n");
+					continue;
+				}
 
-                printf("\tLe nouveau jeu qui sera téléchargé depuis %s : %s.\n", request.url, newGame);
+				printf("\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
                 
                 addGame(newGame, globMem);
                 int i = getGameIndex(newGame);
