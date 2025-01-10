@@ -1,5 +1,16 @@
-CC = gcc
-CFLAGS = -Wall -pedantic -Wextra -Wsign-compare -O3 -Wno-implicit-function-declaration
+# Compilateur par défaut
+CC ?= gcc
+
+# Détecter si clang est disponible
+ifneq ($(shell which clang),)
+	CC := clang
+	CFLAGS += -O3
+else
+	CFLAGS += -O3
+endif
+
+# Options de compilation supplémentaires
+CFLAGS += -Wall -Wextra -pedantic -Wsign-compare -march=native -Wno-implicit-function-declaration
 
 SRC_DIR = src
 INC_DIR = include
