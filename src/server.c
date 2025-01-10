@@ -123,41 +123,93 @@ void menu() {
 	}
 }
 
-// Exécute la demande d'opération passée en paramètre
-int executeRequest (OpRequest op) {
-	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
-																		 // tableau, initialisés avec le statut OP_UNAVAILABLE.
-																		 // Il passera à OP_READY au téléchargement.
-	globMem->gameStatuses[index] = OP_PENDING;
-	int result = 0;
-	switch (op.code) {
-		case 1:
-			result = searchGame(op.name);
-			break;
-		case 2:
-			result = listGames();
-			break;
-		case 3:
-			result = loadGame(op.url);
-			break;
-		case 4:
-			result = delGame(op.name);
-			break;
-		case 5:
-			playSolo(op.name);
-			break;
-		case 6:
-			playCombat(op.name);
-			break;
-		default:
-			result = -1;
-			break;
-	}
+// Journalisation des temps d'exécution (en format CSV)
+// Fonction pour enregistrer le temps d'exécution dans un fichier CSV
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
+    FILE *logFile = fopen("execution_times.csv", "a");
+    if (logFile == NULL) {
+        perror("Erreur lors de l'ouverture du fichier de log");
+        return;
+    }
 
-	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives
-		globMem->gameStatuses[index] = OP_FAILED;
-	}
-	return 0;
+    // Écrire l'en-tête si c'est le premier enregistrement
+    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+        fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
+    }
+
+    // Obtenir le temps actuel
+    time_t now = time(NULL);
+    char *time_str = ctime(&now); // Convertir en chaîne de caractères
+    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+
+    // Écrire dans le fichier au format CSV
+    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+
+    fclose(logFile);
+}
+
+// Exécute la demande d'opération passée en paramètre
+int executeRequest(OpRequest op) {
+    int index = getGameIndex(op.name); // Récupération de l'index correspondant au jeu
+    globMem->gameStatuses[index] = OP_PENDING; // Mise à jour du statut
+    int result = 0;
+
+	// Variables pour le chronométrage
+    clock_t start_time, end_time;
+    double time_taken;
+
+    switch (op.code) {
+        case 1:
+            start_time = clock(); // Démarrer le chronométrage
+            result = searchGame(op.name);
+            end_time = clock(); // Fin du chronométrage
+            break;
+
+        case 2:
+            start_time = clock();
+            result = listGames();
+            end_time = clock();
+            break;
+
+        case 3:
+            start_time = clock();
+            result = loadGame(op.url);
+            end_time = clock();
+            break;
+
+        case 4:
+            start_time = clock();
+            result = delGame(op.name);
+            end_time = clock();
+            break;
+
+        case 5:
+            start_time = clock();
+            result = playSolo(op.name);
+            end_time = clock();
+            break;
+
+        case 6:
+            start_time = clock(); 
+            result = playCombat(op.name);
+            end_time = clock();
+            break;
+
+        default:
+            result = -1;
+            break;
+    }
+
+    // Ecrire dans un fichier le temps pris pour l'opération
+    time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // convertir en secondes
+    logExecutionTime(op.code, op.name, time_taken);
+
+    // Gérer les échecs des opérations
+    if (result == -1) {
+        globMem->gameStatuses[index] = OP_FAILED;
+    }
+
+    return 0;
 }
 
 // Termine le jeu
