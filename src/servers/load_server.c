@@ -28,7 +28,7 @@ int main() {
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
     while (1) {
-        // Read the request from stdin (which is a duplicated pipe)
+        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
             perror("Erreur lors de la lecturee dans le pipe");
             break;
@@ -47,11 +47,8 @@ int main() {
 				printf("\tTéléchargement depuis %s...\n", request.url);
 				downloadingGame(i, newGame);
 				globMem->gameStatuses[i] = OP_READY;
-				
-				// Détacher de la mémoire partagée avant de quitter
-				shmdt(globMem);
-				return EXIT_SUCCESS;
 			}
+			printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
 		}
 	}
 

@@ -57,6 +57,8 @@ int main() {
                     printf("\t%s ne sera pas téléchargé.\n", request.name);
                 }
             }
+            
+            printf("\n\t[Je suis le serveur de recherche, j'ai terminé mais je reste en standby.]\n");
         }
     }
 

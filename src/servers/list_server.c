@@ -61,15 +61,13 @@ int main() {
 						statusToString(globMem->gameStatuses[i]),
 						globMem->games[i].size);
 				}
-			}
-			printf("\n");
+			}		
+			printf("\n\t[Je suis le serveur d'affichage, j'ai terminé mais je reste en standby.]\n");
 		}
 	}
 
     // Nettoyage
     shmdt(globMem);
-
-    // Salutations
-    printf("\n\t[Je suis le serveur d'affichage, j'ai terminé.]\n");
+    
     return EXIT_SUCCESS;
 }

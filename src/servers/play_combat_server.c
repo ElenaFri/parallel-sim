@@ -9,27 +9,56 @@
 #include "init.h"
 
 int main() {
-    // Salutations
-    //printf("\n\t[Je suis le serveur de lancement de jeu.]\n");
-
-    // Récupérer la mémoire partagée
+    // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
-        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        fprintf(stderr, "ID de mémoire partagée introuvable dans la variable d'environnement.\n");
         return EXIT_FAILURE;
     }
 
     int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
+    globMem = shmat(shmid, NULL, 0); // attacher la mémoire partagée
     if (globMem == (Memory *)-1) {
-        perror("shmat failed");
+        perror("erreur de shmat");
         return EXIT_FAILURE;
     }
+    
+    // Boucle principale
+    OpRequest request;
+    memset(&request, 0, sizeof(OpRequest));
+    while (1) {
+        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
+        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+            perror("Erreur lors de la lecturee dans le pipe");
+            break;
+        }
 
-    srand(time(NULL));
+        if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
+			printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
+			
+			
+			
+			
+			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+		}
+	}
+	
+	// Détacher de la mémoire partagée avant de quitter
+    shmdt(globMem);
+
+    return EXIT_SUCCESS;	
+			
+			
+			
+			
+			
+			
+
+    
 
     /*
     // Jeu
+    srand(time(NULL));
     printf("\n========%s : MODE COMBAT\n", name);
     initOpponents(); // béquille...
     int opponent = chooseOpponent();
@@ -38,11 +67,4 @@ int main() {
     getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
     obtainScore();
     viewScore(); */
-
-    // Détacher de la mémoire partagée avant de quitter
-    shmdt(globMem);
-
-    // Salutations
-    //printf("\n\t[Je suis le serveur de lancement de jeu. J'ai terminé, le serveur principal réaffichera le menu pour vous.]\n");
-    return EXIT_SUCCESS;
 }
