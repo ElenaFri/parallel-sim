@@ -210,6 +210,12 @@ int executeRequest(OpRequest op) {
         fprintf(stderr, "Code d'opération inconnu : %d\n", op.code);
         return -1;
     }
+    
+    // Variables pour le chronométrage
+	clock_t start_time, end_time;
+    double time_taken;
+    
+    start_time = clock();
 
     // Écrire la requête dans le pipe correspondant
     ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
@@ -217,6 +223,11 @@ int executeRequest(OpRequest op) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
     }
+    end_time = clock();
+        
+    // Calculer le temps d'exécution et loguer
+    time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
+    logExecutionTime(op.code, op.name, time_taken); 
 
     return 0;
 }
