@@ -38,18 +38,31 @@ int main() {
 			printf("\n\t[Je suis le serveur de téléchargement, je vais télécharger depuis %s.]\n", request.url);
 			// Téléchargement
 			if (request.url != NULL) {
-				char newGame[25];
-				printf("\n\tMais dites-moi comment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
-				scanf("%s", newGame);
+				// Extraire le nom du jeu
+                char newGame[25]; // tampon pour le nom du nouveau jeu
+                char* start = strstr(request.url, "://"); // trouver "://"
+                char* end = strchr(request.url, '.'); // trouver le premier point
 
-				addGame(newGame, globMem);
-				int i = getGameIndex(newGame);
-				printf("\tTéléchargement depuis %s...\n", request.url);
-				downloadingGame(i, newGame);
-				globMem->gameStatuses[i] = OP_READY;
-				
-				printf("\n\t[Je suis le serveur de téléchargement, j'ai terminé mais je reste en standby.]\n");
-			}
+                if (start != NULL && end != NULL && end > start) {
+                    start += 3;
+                    size_t length = end - start < sizeof(newGame) ? end - start : sizeof(newGame) - 1; // calculer la longueur
+                    strncpy(newGame, start, length);
+                    newGame[length] = '\0';
+                    newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
+                } else {
+                    fprintf(stderr, "URL invalide.\n");
+                    continue;
+                }
+
+                printf("\tLe nouveau jeu qui sera téléchargé depuis %s : %s.\n", request.url, newGame);
+                
+                addGame(newGame, globMem);
+                int i = getGameIndex(newGame);
+                downloadingGame(i, newGame);
+                globMem->gameStatuses[i] = OP_READY;
+                
+                printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
+            }
 		}
 	}
 
