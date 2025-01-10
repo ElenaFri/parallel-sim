@@ -148,11 +148,39 @@ void* runGame(void* args) {
     return NULL;
 }
 
+// Journalisation des temps d'exécution (en format CSV)
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
+    FILE *logFile = fopen("execution_times.csv", "a");
+    if (logFile == NULL) {
+        perror("Erreur lors de l'ouverture du fichier de log");
+        return;
+    }
+
+    // Écrire l'en-tête si c'est le premier enregistrement
+    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+        fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
+    }
+
+    // Obtenir le temps actuel
+    time_t now = time(NULL);
+    char *time_str = ctime(&now); // Convertir en chaîne de caractères
+    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+
+    // Écrire dans le fichier au format CSV
+    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+
+    fclose(logFile);
+}
+
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
     globMem->gameStatuses[index] = OP_PENDING;
     int result = -1;
+    
+    // Variables pour le chronométrage
+    clock_t start_time, end_time;
+    double time_taken;
 
     if (op.flag == 0) { // Opération réalisée en parallèle
         pthread_t thread;
@@ -165,6 +193,9 @@ int executeRequest(OpRequest op) {
             return -1;
         }
         *request = op; // Copie des données de op dans request
+
+		// Démarrer le chronométrage avant de créer le thread
+        start_time = clock();
 
         // Création du thread
         result = pthread_create(&thread, NULL, runGame, request);
@@ -181,8 +212,15 @@ int executeRequest(OpRequest op) {
 		}
 		printf("\n\t[Fin de thread.]\n");
 		pthread_mutex_unlock(&mutex);
+		
+		// Fin du chronométrage après la fin du thread
+        end_time = clock();
+        time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // convertir en secondes
+        logExecutionTime(op.code, op.name, time_taken);
+		
 		threadFinished = 0;
     } else { // Toute autre opération
+		start_time = clock();
         switch (op.code) {
             case 1:
                 result = searchGame(op.name);
@@ -199,6 +237,12 @@ int executeRequest(OpRequest op) {
             default:
                 return -1;
         }
+        end_time = clock();
+			
+		// Mesurer le temps d'exécution et loguer
+		time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // convertir en secondes
+		logExecutionTime(op.code, op.name, time_taken);
+
     }
     
     if (result == -1) { // Seules les erreurs sont gérées ici

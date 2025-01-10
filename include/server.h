@@ -2,6 +2,7 @@
 
 #include <unistd.h> // pour usleep()
 #include <pthread.h> // cette version étant basée sur les threads
+#include <time.h> // pour le chrono
 
 #include "game.h"
 
@@ -38,3 +39,4 @@ int getGameIndex(char* name);
 void viewMenu();
 void printDownloadProgress();
 int downloadingGame(int index, char* newGame);
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken);
