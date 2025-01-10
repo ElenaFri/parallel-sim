@@ -1,68 +1,67 @@
-// main.c
 #include <time.h>
-#include <unistd.h>
-#include <stdio.h>
 #include "init.h"
 #include "server.h"
-#include "launcher.h"
-#include "communication.h"
 
-extern int shmid; // Déclaration de shmid depuis init.c
+/* games_sim v2.2
+ * Simulation multi-serveur d'un serveur de jeux.
+ * Avec menu.
+ * Exécution des opérations en parallèle par des serveurs dédiés.
+ * Utilise les pipes.
+ */
+
+// Tue les traces de serveurs connus
+void stopZombies() {
+    const char *command = "pkill -f \"search_server|list_server|load_server|del_server|play_solo_server|play_combat_server\"";
+    int result = system(command);
+
+    if (result == -1) {
+        perror("pkill error");
+        return;
+    }
+
+}
+
+// Assure un nettoyage correct si CTRL + C
+void termination_handler(int signum) {
+	// Message personnalisé en fonction du signal envoyé
+    switch (signum) {
+        case SIGINT:
+            printf("\n\t[Arrêt par SIGINT (CTRL+C)]\n");
+            break;
+        case SIGTERM:
+            printf("\n\t[Arrêt par SIGTERM]\n");
+            break;
+        default:
+            printf("\n\t[Arrêt par signal %d]\n", signum);
+            break;
+    }
+    end();
+    stopZombies();
+    exit(0);
+}
 
 int main() {
-    // Initialiser le générateur de nombres aléatoires
-    srand(time(NULL));
+		// Préparer le terrain
+		stopZombies();
+		signal(SIGINT, termination_handler);
 
-    // Initialiser la base de données des jeux
-    initGlobalMemory();
+		// Initialiser le générateur de nombres aléatoires
+		srand(time(NULL));
 
-    // Définir shmid dans la variable d'environnement pour les serveurs dédiés
-    char shmid_str[20];
-    snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
-    setenv("SHM_ID", shmid_str, 1);
+		// Initialiser la BDD
+		initGlobalMemory();
 
-    // Créer les pipes nommés pour la communication inter-processus
-    create_fifos();
+		// Lancer les serveurs
+		launchServers();
 
-    // Lancer les serveurs dédiés
-    launch_dedicated_servers();
+		// (Re)lancer le menu, jusqu'à ce que le joueur sorte
+		showPrompt();
 
-    // Afficher le prompt initial
-    showPrompt();
+		// Jouer
+		menu();
 
-    // Démarrer la boucle principale du menu
-    menu();
+		// Nettoyer
+		freeAllSessions();
 
-    // Nettoyer les sessions et la mémoire partagée
-    freeAllSessions();
-    clean();
-
-    // Supprimer les pipes nommés
-    unlink(COMBAT_SERV_INPUT);
-    unlink(COMBAT_SERV_OUTPUT);
-
-    unlink(JEUSERV_INPUT);
-    unlink(JEUSERV_OUTPUT);
-
-    unlink(SEARCH_SERV_INPUT);
-    unlink(SEARCH_SERV_OUTPUT);
-
-    unlink(LIST_SERV_INPUT);
-    unlink(LIST_SERV_OUTPUT);
-
-    unlink(LOAD_SERV_INPUT);
-    unlink(LOAD_SERV_OUTPUT);
-
-    unlink(DEL_SERV_INPUT);
-    unlink(DEL_SERV_OUTPUT);
-
-    unlink(PLAY_SOLO_SERV_INPUT);
-    unlink(PLAY_SOLO_SERV_OUTPUT);
-
-    unlink(PLAY_COMBAT_SERV_INPUT);
-    unlink(PLAY_COMBAT_SERV_OUTPUT);
-
-    // Ajouter d'autres unlink si nécessaire
-
-    return 0;
+		return 0;
 }

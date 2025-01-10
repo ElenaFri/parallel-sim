@@ -1,135 +1,229 @@
-// launcher.c
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "init.h"
 #include "launcher.h"
-#include "communication.h"
 
-/* Fonction pour créer tous les FIFOs */
-void create_fifos() {
-    // Créer les pipes nommés avec les permissions appropriées
-    mkfifo(COMBAT_SERV_INPUT, 0666);
-    mkfifo(COMBAT_SERV_OUTPUT, 0666);
+#define MAX_OPPONENTS 5
+#define MAX_SESSION_LENGTH 10
 
-    mkfifo(JEUSERV_INPUT, 0666);
-    mkfifo(JEUSERV_OUTPUT, 0666);
+Player* myself = NULL;
+Player** opponents = NULL;
+Session* sessions = NULL;
+int session_count = 0;
 
-    mkfifo(SEARCH_SERV_INPUT, 0666);
-    mkfifo(SEARCH_SERV_OUTPUT, 0666);
+// Initialise un joueur lambda
+void initPlayer(Player* player, char* newName) {
+		if (player == NULL) {
+        fprintf(stderr, "Erreur d'allocation de mémoire pour le joueur.\n");
+        exit(-1);
+    }
 
-    mkfifo(LIST_SERV_INPUT, 0666);
-    mkfifo(LIST_SERV_OUTPUT, 0666);
+    strncpy(player->name, newName, sizeof(player->name) - 1);
+    player->name[sizeof(player->name) - 1] = '\0';
 
-    mkfifo(LOAD_SERV_INPUT, 0666);
-    mkfifo(LOAD_SERV_OUTPUT, 0666);
+    player->games = malloc(sizeof(Game) * GAMES_NB);
+    player->scores = malloc(sizeof(bool) * GAMES_NB);
 
-    mkfifo(DEL_SERV_INPUT, 0666);
-    mkfifo(DEL_SERV_OUTPUT, 0666);
-
-    mkfifo(PLAY_SOLO_SERV_INPUT, 0666);
-    mkfifo(PLAY_SOLO_SERV_OUTPUT, 0666);
-
-    mkfifo(PLAY_COMBAT_SERV_INPUT, 0666);
-    mkfifo(PLAY_COMBAT_SERV_OUTPUT, 0666);
-
-    // Ajouter d'autres pipes si nécessaire
+    if (player->games == NULL || player->scores == NULL) {
+        fprintf(stderr, "Erreur d'allocation de mémoire pour les jeux ou les scores du joueur.\n");
+        freePlayer(player);
+        exit(-1);
+    }
 }
 
-/* Fonction pour lancer les serveurs dédiés */
-void launch_dedicated_servers() {
-    pid_t pid;
+// Initialise ses adversaires
+void initOpponents() {
+	char* peopleOnServer[MAX_OPPONENTS] = {
+		"Capitaine Haddock",
+		"Professeur Tournesol",
+		"Milou",
+		"Bianca Castafiore",
+		"Dupont et Dupond"
+	};
 
-    // Lancer CombatServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for CombatServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./combat_serv", "combat_serv", NULL);
-        perror("execl CombatServ failed");
-        exit(EXIT_FAILURE);
+	opponents = calloc(MAX_OPPONENTS, sizeof(Player));
+
+	for (int i = 0; i < MAX_OPPONENTS; i++) {
+		opponents[i] = malloc(sizeof(Player));
+		if (opponents[i] == NULL) {
+        fprintf(stderr, "Erreur d'allocation de mémoire pour l'adversaire %d.\n", i);
+				for (int j = 0; j < i; j++) {
+					freePlayer(opponents[j]);
+        }
+        free(opponents);
+        exit(-1);
+    }
+    initPlayer(opponents[i], peopleOnServer[i]);
+	}
+}
+
+// Affiche les joueurs disponibles
+void listOpponents() {
+    for (int i = 0; i < MAX_OPPONENTS; i++) {
+        printf("\n\t- %s", opponents[i]->name);
+        if (i < MAX_OPPONENTS - 1) {
+            printf(", ");
+        }
+    }
+    printf(".\n");
+}
+
+// S'initialiser soit-même, en utilisant la fonction précédente -> variable globale 'me'
+void enterServer() {
+	myself = malloc(sizeof(Player));
+    if (myself == NULL) {
+        fprintf(stderr, "Erreur d'allocation de mémoire pour 'myself'.\n");
+        exit(-1);
+    }
+	initPlayer(myself, "Tintin");
+	printf("\n\tBIENVENUE, %s !\n", myself->name);
+	initOpponents();
+	printf("\tSONT ÉGALEMENT SUR LE SERVEUR :");
+	listOpponents();
+	printf("\n");
+}
+
+// Libérer la mémoire allouée pour un joueur. Rappel : les joueurs sont rattachés à globMem
+void freePlayer(Player* player) {
+	if (player == NULL) {
+        return;
     }
 
-    // Lancer JeuServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for JeuServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./jeuserv", "jeuserv", NULL);
-        perror("execl JeuServ failed");
-        exit(EXIT_FAILURE);
+    if (player->games != NULL) {
+        free(player->games);
+        player->games = NULL;
     }
 
-    // Lancer SearchServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for SearchServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./search_serv", "search_serv", NULL);
-        perror("execl SearchServ failed");
-        exit(EXIT_FAILURE);
+    if (player->scores != NULL) {
+        free(player->scores);
+        player->scores = NULL;
+    }
+}
+
+// Sort, en utilisant la fonction précédente
+void quit() {
+	freePlayer(myself);
+	free(myself);
+	myself = NULL;
+	opponentsQuit();
+}
+
+// Choisit un adversaire parmi ceux disponibles
+// Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
+int chooseOpponent() {
+	int opponent_no = rand() % MAX_OPPONENTS;
+	printf("\tVotre adversaire sera tiré au sort... ");
+	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre
+	sleep(3);
+	printf("C'est %s.\n", opponents[opponent_no]->name);
+	return opponent_no;
+}
+
+// Libère le tableau des adversaires
+void opponentsQuit() {
+    if (opponents == NULL) {
+        return;
     }
 
-    // Lancer ListServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for ListServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./list_serv", "list_serv", NULL);
-        perror("execl ListServ failed");
-        exit(EXIT_FAILURE);
+    for (int i = 0; i < MAX_OPPONENTS; i++) {
+        freePlayer(opponents[i]);
+        free(opponents[i]);
     }
 
-    // Lancer LoadServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for LoadServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./load_serv", "load_serv", NULL);
-        perror("execl LoadServ failed");
-        exit(EXIT_FAILURE);
+    free(opponents);
+    opponents = NULL;
+}
+
+// Crée une nouvelle session
+void initSession(char* game, char* player2) {
+    // Vérification des pointeurs
+    if (game == NULL) {
+        fprintf(stderr, "Erreur : un argument NULL détecté.\n");
+        return;
     }
 
-    // Lancer DelServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for DelServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./del_serv", "del_serv", NULL);
-        perror("execl DelServ failed");
-        exit(EXIT_FAILURE);
+    if (session_count >= MAX_SESSION_LENGTH) {
+        printf("\tDésolé, vous avez épuisé votre limite de jeux.\n");
+        freeAllSessions();
+        return;
     }
 
-    // Lancer PlaySoloServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for PlaySoloServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./play_solo_serv", "play_solo_serv", NULL);
-        perror("execl PlaySoloServ failed");
-        exit(EXIT_FAILURE);
+    // Assurez-vous de n'allouer de la mémoire qu'une seule fois
+    if (sessions == NULL) {
+        sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
+        if (sessions == NULL) {
+            fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
+            return;
+        }
     }
 
-    // Lancer PlayCombatServ
-    pid = fork();
-    if (pid < 0) {
-        perror("Fork failed for PlayCombatServ");
-        exit(EXIT_FAILURE);
-    } else if (pid == 0) { // Processus enfant
-        execl("./play_combat_serv", "play_combat_serv", NULL);
-        perror("execl PlayCombatServ failed");
-        exit(EXIT_FAILURE);
+    // Copie sécurisée pour éviter les problèmes de truncation
+    strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game) - 1);
+    sessions[session_count].game[sizeof(sessions[session_count].game) - 1] = '\0'; // S'assurer que la chaîne est terminée
+    strncpy(sessions[session_count].me, "Tintin", sizeof(sessions[session_count].me) - 1);
+    sessions[session_count].me[sizeof(sessions[session_count].me) - 1] = '\0'; // S'assurer que la chaîne est terminée
+
+    if (player2 == NULL) {
+        strncpy(sessions[session_count].player2, "L'ordinateur", sizeof(sessions[session_count].player2) - 1);
+    } else {
+        strncpy(sessions[session_count].player2, player2, sizeof(sessions[session_count].player2) - 1);
+    }
+    sessions[session_count].player2[sizeof(sessions[session_count].player2) - 1] = '\0'; // S'assurer que la chaîne est terminée
+
+    sessions[session_count].winner = -1;
+
+    printf("\t%s vous défie ! ", sessions[session_count].player2);
+    session_count++;
+}
+
+// Libère toutes les parties
+void freeAllSessions() {
+		if (sessions == NULL) {
+					return;
+		}
+
+		free(sessions);
+		sessions = NULL;
+}
+
+// Obtient et enregistre le résultat d'une partie
+void obtainScore() {
+		int winner = rand() %2; // Si 0, c'est le joueur qui gagne, si 1, son adversaire
+		sessions[session_count-1].winner = winner;
+		// modifier les paramètres des joueurs
+}
+
+// Affiche le résultat d'une partie
+void viewScore() {
+		int winner = sessions[session_count-1].winner;
+		if(winner != -1) {
+			printf("========GAME OVER\n");
+			if(winner == 0) {
+				printf("\t%s, vous avez gagné contre %s !\n", sessions[session_count-1].me, sessions[session_count-1].player2);
+			} else {
+				printf("\t%s vous a battu, %s.\n", sessions[session_count-1].player2, sessions[session_count-1].me);
+			}
+		} else {
+			printf("Erreur : pas de résultat pour ce jeu.\n");
+		}
+		printf("\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n");
+}
+
+// Affiche le résultat de toutes les parties enregistrées
+void viewHistory() {
+    if (session_count == 0) {
+        printf("\nAucune partie à afficher.\n");
+        return;
     }
 
-    // Ajouter d'autres serveurs dédiés si nécessaire
+    printf("\n\tHistorique des parties :\n");
+    printf("| %3s | %-25s | %-25s | %-10s \n", "No.", "Jeu", "Adversaire", "Gagnant");
+    printf("--------------------------------------------------------------------------------\n");
+
+    for (int i = 0; i < session_count; i++) {
+        printf("| %3d | %-25s | %-25s | ", i + 1, sessions[i].game, sessions[i].player2);
+
+        if (sessions[i].winner == 0) {
+            printf("%-10s \n", sessions[i].me);
+        } else if (sessions[i].winner == 1) {
+            printf("%-10s \n", sessions[i].player2);
+        }
+    }
 }

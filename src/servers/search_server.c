@@ -1,100 +1,79 @@
-// search_server.c
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/shm.h>
 #include <unistd.h>
-#include <fcntl.h>
+#include "launcher.h"
+#include "server.h"
 #include "game.h"
 #include "init.h"
-#include "communication.h"
-#include "common.h"
 
-extern Memory* globMem; // Mémoire partagée
-int shmid;
-
-// Fonction pour obtenir l'index d'un jeu
-int getGameIndex(char* name) {
-    for (int i = 0; i < GAMES_NB; i++) {
-        if (strcmp(globMem->games[i].name, name) == 0) {
-            return i;
-        }
-    }
-    return -1; // Non trouvé
-}
-
+// Vérifie la présence d'un jeu sur le serveur.
 int main() {
-    // Ouvrir les pipes d'entrée et de sortie
-    int fd_input = open(SEARCH_SERV_INPUT, O_RDONLY);
-    if (fd_input < 0) {
-        perror("Ouverture du pipe d'entrée SearchServ échouée");
-        exit(EXIT_FAILURE);
-    }
+    // Salutations
+    //printf("\n\t[Je suis le serveur de recherche.]\n\n");
 
-    int fd_output = open(SEARCH_SERV_OUTPUT, O_WRONLY);
-    if (fd_output < 0) {
-        perror("Ouverture du pipe de sortie SearchServ échouée");
-        close(fd_input);
-        exit(EXIT_FAILURE);
-    }
-
-    // Obtenir shmid depuis la variable d'environnement
+    // Récupérer la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
-        fprintf(stderr, "ID de mémoire partagée non trouvé dans la variable d'environnement.\n");
-        close(fd_input);
-        close(fd_output);
-        exit(EXIT_FAILURE);
-    }
-    shmid = atoi(shm_id_str);
-
-    // Attacher à la mémoire partagée
-    globMem = shmat(shmid, NULL, 0);
-    if (globMem == (Memory*) -1) {
-        perror("shmat échoué");
-        close(fd_input);
-        close(fd_output);
-        exit(EXIT_FAILURE);
+        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        return EXIT_FAILURE;
     }
 
-    printf("[SearchServ] Démarré et prêt à recevoir des demandes.\n");
+    int shmid = atoi(shm_id_str);
+    globMem = shmat(shmid, NULL, 0); // Attacher à la mémoire partagée
+    if (globMem == (Memory *)-1) {
+        perror("shmat failed");
+        return EXIT_FAILURE;
+    }
 
+    // Boucle principale de traitement des commandes
+    OpRequest request;
+    memset(&request, 0, sizeof(OpRequest));
     while (1) {
-        OpRequest request;
-        ssize_t bytes_read = read(fd_input, &request, sizeof(OpRequest));
-        if (bytes_read <= 0) {
-            // Erreur ou pipe fermé
-            break;
+        // Lecture de la demande du pipe
+		if (read(pipeFds[0][0], &request, sizeof(OpRequest)) <= 0) {
+			perror("Erreur lors de la lecture du pipe");
+			break;
+		}
+
+		printf("Code transmis : %d\n", request.code);
+        printf("Nom du jeu : %s\n", request.name);
+
+        // Vérification du code de l'opération
+        if (request.code == 1) { // Recherche de jeu
+            printf("\n\t[Je suis le serveur de recherche, je vais traiter votre demande pour le jeu: %s]\n", request.name);
+            int index = getGameIndex(request.name);
+
+            if (index == -1) {
+                printf("\tDésolé, le jeu %s n'est pas trouvé dans notre base de données.\n", request.name);
+                break;
+            } else {
+                printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", request.name);
+
+                // Simule une demande de téléchargement utilisateur
+                printf("\tTélécharger ? (o/n)\n=> ");
+                char resp;
+                scanf(" %c", &resp);
+
+                printf("\tTéléchargement rapide...\n");
+
+                if (resp == 'o' || resp == 'O') {
+                    if (downloadingGame(index, request.name) != 0) {
+                        printf("Erreur lors du téléchargement de %s.\n", request.name);
+                        return EXIT_FAILURE;
+                    }
+                } else {
+                    printf("\t%s ne sera pas téléchargé.\n", request.name);
+                }
+            }
         }
-
-        printf("[SearchServ] Reçu une demande de recherche pour le jeu : %s\n", request.name);
-
-        OpResponse response;
-        memset(&response, 0, sizeof(OpResponse));
-
-        // Opération instantanée
-        int index = getGameIndex(request.name);
-        if (index == -1) {
-            response.result = -1;
-            snprintf(response.message, sizeof(response.message), "Le jeu '%s' n'est pas disponible.", request.name);
-        } else {
-            response.result = 0;
-            snprintf(response.message, sizeof(response.message), "Le jeu '%s' est disponible.", request.name);
-        }
-
-        // Envoyer la réponse
-        if (write(fd_output, &response, sizeof(OpResponse)) == -1) {
-            perror("Écriture dans le pipe de sortie SearchServ échouée");
-        }
-
-        printf("[SearchServ] Réponse envoyée pour le jeu : %s\n", request.name);
     }
 
-    // Détacher de la mémoire partagée
+    // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
-    close(fd_input);
-    close(fd_output);
-
-    printf("[SearchServ] Terminé.\n");
-    return 0;
+    // Salutations (plutôt pour déboguage, car elles peuvent déborder)
+    printf("\n\t[Je suis serveur de recherche, j'ai terminé.]\n");
+    return EXIT_SUCCESS;
 }
