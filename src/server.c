@@ -128,6 +128,30 @@ void menu() {
 	}
 }
 
+// Journalisation des temps d'exécution (en format CSV)
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
+    FILE *logFile = fopen("execution_times.csv", "a");
+    if (logFile == NULL) {
+        perror("Erreur lors de l'ouverture du fichier de log");
+        return;
+    }
+
+    // Écrire l'en-tête si c'est le premier enregistrement
+    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+        fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
+    }
+
+    // Obtenir le temps actuel
+    time_t now = time(NULL);
+    char *time_str = ctime(&now); // Convertir en chaîne de caractères
+    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+
+    // Écrire dans le fichier au format CSV
+    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+
+    fclose(logFile);
+}
+
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = getGameIndex(op.name);
@@ -135,6 +159,10 @@ int executeRequest(OpRequest op) {
 	if (index >= 0) {
 		globMem->gameStatuses[index] = OP_PENDING;
 	}
+	
+	// Variables pour le chronométrage
+	clock_t start_time, end_time;
+    double time_taken;
 
     // Récupérer et définir l'ID de la mémoire partagée dans la variable d'environnement
     char shmid_str[10];
@@ -157,6 +185,7 @@ int executeRequest(OpRequest op) {
             char *command = NULL;
             char *args[] = {NULL, op.name, NULL};
 
+			start_time = clock();
             if (op.code == 5) {
                 command = "./play_solo_server";
             } else if (op.code == 6) {
@@ -165,7 +194,7 @@ int executeRequest(OpRequest op) {
 
             if (command) {
                 args[0] = command;
-                execv(command, args); 
+                execv(command, args);       
                 perror("Exec failed");
                 return -1;
             }
@@ -175,6 +204,12 @@ int executeRequest(OpRequest op) {
             globMem->gameStatuses[index] = OP_RUNNING;
             int status;
             waitpid(pid, &status, 0); // attendre le fils
+            end_time = clock();
+        
+			// Calculer le temps d'exécution et loguer
+			time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
+			logExecutionTime(op.code, op.name, time_taken);
+			
             if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
                 globMem->gameStatuses[index] = OP_COMPLETE;
             } else {
@@ -185,6 +220,7 @@ int executeRequest(OpRequest op) {
         const char *command = NULL;
         char commandStr[256];
 
+		start_time = clock();
         switch (op.code) {
             case 1:
                 command = "./search_server";
@@ -207,6 +243,11 @@ int executeRequest(OpRequest op) {
                 globMem->gameStatuses[index] = OP_FAILED;
                 return -1;
         }
+        end_time = clock();
+        
+        // Calculer le temps d'exécution et loguer
+        time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
+        logExecutionTime(op.code, op.name, time_taken); 
 
         if (system(commandStr) == -1) {
             fprintf(stderr, "Execution error: %s\n", commandStr);
