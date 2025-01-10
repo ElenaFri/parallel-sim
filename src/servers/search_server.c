@@ -36,10 +36,7 @@ int main() {
 			perror("Erreur lors de la lecture du pipe");
 			break;
 		}
-
-		printf("Code transmis : %d\n", request.code);
-        printf("Nom du jeu : %s\n", request.name);
-
+		
         // Vérification du code de l'opération
         if (request.code == 1) { // Recherche de jeu
             printf("\n\t[Je suis le serveur de recherche, je vais traiter votre demande pour le jeu: %s]\n", request.name);
