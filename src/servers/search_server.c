@@ -48,10 +48,9 @@ int main(int argc, char *argv[]) {
         char resp;
         printf("\tTélécharger ? (o/n)\n=> ");
         scanf(" %c", &resp);
-        
-        printf("\tTéléchargement rapide...\n");
 
         if (resp == 'o' || resp == 'O') {
+            printf("\tTéléchargement rapide...\n");
             if (downloadingGame(index, gameName) != 0) {
                 printf("Erreur lors du téléchargement de %s.\n", gameName);
                 return EXIT_FAILURE;
