@@ -36,8 +36,17 @@ int main() {
         if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
 			printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
 			
+			srand(time(NULL));
 			
+			printf("\n========%s : MODE COMBAT\n", request.name);
+			initOpponents(); // béquille...
+			int opponent = chooseOpponent();
+			initSession(request.name, opponents[opponent]->name);
+			printf("Appuyez pour connaître le résultat.");
+			getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
 			
+			obtainScore();
+			viewScore();
 			
 			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
 		}
@@ -47,24 +56,4 @@ int main() {
     shmdt(globMem);
 
     return EXIT_SUCCESS;	
-			
-			
-			
-			
-			
-			
-
-    
-
-    /*
-    // Jeu
-    srand(time(NULL));
-    printf("\n========%s : MODE COMBAT\n", name);
-    initOpponents(); // béquille...
-    int opponent = chooseOpponent();
-    initSession(name, opponents[opponent]->name);
-    printf("Appuyez pour connaître le résultat.");
-    getchar(); // jusqu'à ce que le joueur appuie sur 'Entrée'
-    obtainScore();
-    viewScore(); */
 }

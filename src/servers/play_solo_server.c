@@ -36,8 +36,19 @@ int main() {
         if (request.code == 5) { // Jouer contre l'ordinateur
 			printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
 			
-			
-			
+			srand(time(NULL));
+
+			// Jeu
+			printf("\n========%s : MODE SOLO\n", request.name);
+			initSession(request.name, NULL);
+			for (int i = 0; i < 20; i++) {
+				fflush(stdout);
+				sleep(1); // 20 secondes au total, comme demandé par le CdC
+				printf(".");
+			}
+			printf("\n");
+			obtainScore();
+			viewScore();
 			
 			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
 		}
@@ -47,21 +58,4 @@ int main() {
     shmdt(globMem);
 
     return EXIT_SUCCESS;
-
-	/*
-    srand(time(NULL));
-
-    // Jeu
-    printf("\n========%s : MODE SOLO\n", name);
-	initSession(name, NULL);
-	for (int i = 0; i < 20; i++) {
-		fflush(stdout);
-		sleep(1); // 20 secondes au total, comme demandé par le CdC
-		printf(".");
-	}
-	printf("\n");
-	obtainScore();
-	viewScore(); */
-
-
 }
