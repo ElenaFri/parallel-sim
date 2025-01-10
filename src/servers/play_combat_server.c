@@ -49,9 +49,13 @@ int main() {
             viewScore();
             
             printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+            
+            // Afficher le menu
+			viewMenu();
+			printf("\r\t");
+			fflush(stdout);
         }
     }
-    
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 

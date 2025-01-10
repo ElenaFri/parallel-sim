@@ -60,9 +60,13 @@ int main() {
 			printf("\tLe code de %s a été supprimé avec succès.\n", request.name);
 			
 			printf("\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
-		}
-	}
-	
+			
+			// Afficher le menu
+			viewMenu();
+			printf("\r\t");
+			fflush(stdout);
+        }
+    }
 	// Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 

@@ -59,11 +59,14 @@ int main() {
             }
             
             printf("\n\t[Je suis le serveur de recherche, j'ai terminé mais je reste en standby.]\n");
+            
+            // Afficher le menu
+			viewMenu();
+			printf("\r\t");
+			fflush(stdout);
         }
     }
-
     // Détacher la mémoire partagée avant de sortir
     shmdt(globMem);
-
     return EXIT_SUCCESS;
 }

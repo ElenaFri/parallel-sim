@@ -63,9 +63,13 @@ int main() {
 				}
 			}		
 			printf("\n\t[Je suis le serveur d'affichage, j'ai terminé mais je reste en standby.]\n");
-		}
-	}
-
+			
+			// Afficher le menu
+			viewMenu();
+			printf("\r\t");
+			fflush(stdout);
+        }
+    }
     // Nettoyage
     shmdt(globMem);
     
