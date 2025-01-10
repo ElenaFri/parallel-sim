@@ -28,13 +28,15 @@ int main() {
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
     while (1) {
-        // Read the request from stdin (which is a duplicated pipe)
+        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecturee dans le pipe");
+            perror("Erreur lors de la lecture dans le pipe");
             break;
         }
 
         if (request.code == 2) { // Afficher les jeux disponibles
+			printf("\n\t[Je suis le serveur d'affichage, je listerai pour vous tous les jeux que nous avons.]\n");
+			
 			// Vérifier le nombre de jeux disponibles
 			printf("\n\tLecture de la base de données...\n");
 			sleep(1); // Temporisation demandée
@@ -60,6 +62,7 @@ int main() {
 						globMem->games[i].size);
 				}
 			}
+			printf("\n");
 		}
 	}
 
