@@ -127,6 +127,30 @@ void menu() {
 	}
 }
 
+// Journalisation des temps d'exécution (en format CSV)
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
+    FILE *logFile = fopen("execution_times.csv", "a");
+    if (logFile == NULL) {
+        perror("Erreur lors de l'ouverture du fichier de log");
+        return;
+    }
+
+    // Écrire l'en-tête si c'est le premier enregistrement
+    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+        fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
+    }
+
+    // Obtenir le temps actuel
+    time_t now = time(NULL);
+    char *time_str = ctime(&now); // Convertir en chaîne de caractères
+    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+
+    // Écrire dans le fichier au format CSV
+    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+
+    fclose(logFile);
+}
+
 // Exécute la demande d'opération passée en paramètre
 int executeRequest (OpRequest op) {
 	int index = getGameIndex(op.name); // Normalement, tous les jeux dans la base sont déjà dans le
@@ -134,6 +158,11 @@ int executeRequest (OpRequest op) {
 																		 // Il passera à OP_READY au téléchargement.
 	globMem->gameStatuses[index] = OP_PENDING;
 	int result = -1;
+	
+	// Variables pour le chronométrage
+	clock_t start_time, end_time;
+    double time_taken;
+	
 	if (op.flag == 0) { // Opération non bloquante
 		int pid = fork();
         if (pid < 0) {
@@ -144,11 +173,21 @@ int executeRequest (OpRequest op) {
 			// Processus fils
 			printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
 			srand(time(NULL));
-			if (op.code == 5) {
-				playSolo(op.name);
-			} else if (op.code == 6) {
-				playCombat(op.name);
+			
+			if (globMem->gameStatuses[index] == OP_PENDING) {
+				start_time = clock();
+				if (op.code == 5) {
+					playSolo(op.name);
+				} else if (op.code == 6) {
+					playCombat(op.name);
+				}
+				end_time = clock();
+			
+				// Mesurer le temps d'exécution et loguer
+				time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // Convertir en secondes
+				logExecutionTime(op.code, op.name, time_taken);
 			}
+			
 			printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]\n\t");
 			exit(0); // Terminez le processus fils
         } else {
@@ -159,22 +198,30 @@ int executeRequest (OpRequest op) {
 			waitpid(pid, &status, 0);
         }
 	} else { // Opération bloquante
-		switch (op.code) {
-			case 1:
-				result = searchGame(op.name);
-				break;
-			case 2:
-				result = listGames();
-				break;
-			case 3:
-				result = loadGame(op.url);
-				break;
-			case 4:
-				result = delGame(op.name);
-				break;
-			default:
-				return -1;
-				break;
+		if (globMem->gameStatuses[index] == OP_PENDING) {
+			start_time = clock();
+			switch (op.code) {
+				case 1:
+					result = searchGame(op.name);
+					break;
+				case 2:
+					result = listGames();
+					break;
+				case 3:
+					result = loadGame(op.url);
+					break;
+				case 4:
+					result = delGame(op.name);
+					break;
+				default:
+					return -1;
+					break;
+			}
+			end_time = clock();
+			
+			// Mesurer le temps d'exécution et loguer
+			time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // Convertir en secondes
+			logExecutionTime(op.code, op.name, time_taken);
 		}
 	}
 	if(result == -1) {	// Seules les erreurs sont gérées ici, les succès seront gérés dans les fonctions respectives

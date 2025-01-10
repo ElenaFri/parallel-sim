@@ -1,6 +1,7 @@
 #pragma once
 
 #include <unistd.h> // pour usleep()
+#include <time.h> // pour le chrono
 #include "game.h"
 
 extern int gamesDownloaded;
@@ -33,3 +34,4 @@ int getGameIndex(char* name);
 void viewMenu();
 void printDownloadProgress();
 int downloadingGame(int index, char* newGame);
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken);
