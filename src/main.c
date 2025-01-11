@@ -2,7 +2,7 @@
 #include "init.h"
 #include "server.h"
 
-/* games_sim v2.2
+/* games_sim v3.0
  * Simulation multi-serveur d'un serveur de jeux.
  * Avec menu.
  * Exécution des opérations en parallèle par des serveurs dédiés.
