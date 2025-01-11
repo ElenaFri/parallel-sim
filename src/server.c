@@ -22,7 +22,7 @@ pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 //Créer un socket server qui accepte les connexions des clients
 int create_socket(int port) 
 {
-    int server_socket, client_socket;
+    int client_socket;
     struct sockaddr_in server_addr, client_addr;
     socklen_t client_addr_size = sizeof(client_addr);
 

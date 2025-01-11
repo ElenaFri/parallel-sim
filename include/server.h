@@ -10,6 +10,7 @@
 
 #define NUM_SERVERS 6
 
+extern int server_socket
 extern int gamesDownloaded;
 extern int pipeFds[NUM_SERVERS][2];
 extern pid_t serverPids[NUM_SERVERS];

@@ -35,8 +35,17 @@ void termination_handler(int signum) {
             printf("\n\t[Arrêt par signal %d]\n", signum);
             break;
     }
+
+    // Fermer le socket avant d'arrêter
+    if (server_socket != -1) {  // Vérifie que le socket est valide
+        close(server_socket);
+        printf("\t[Socket fermé]\n");
+    }
+
+    // Appel aux fonctions de nettoyage
     end();
     stopZombies();
+    
     exit(0);
 }
 
