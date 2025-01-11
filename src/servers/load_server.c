@@ -10,46 +10,80 @@
 
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
 int main() {
-    // Salutations
-    //printf("\n\t[Je suis le serveur de chargement.]\n");
-
-    // Récupérer la mémoire partagée
+    // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
-        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+        fprintf(stderr, "ID de mémoire partagée introuvable dans la variable d'environnement.\n");
         return EXIT_FAILURE;
     }
 
     int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
+    globMem = shmat(shmid, NULL, 0); // attacher la mémoire partagée
     if (globMem == (Memory *)-1) {
-        perror("shmat failed");
+        perror("erreur de shmat");
         return EXIT_FAILURE;
     }
 
+    // Boucle principale
+    OpRequest request;
+    memset(&request, 0, sizeof(OpRequest));
+    while (1) {
+        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
+        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+            perror("Erreur lors de la lecturee dans le pipe");
+            break;
+        }
 
-	/*
-	// Téléchargement
-    if (url != NULL) {
-		char newGame[25];
-		printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
-		scanf("%s", newGame);
+        if (request.code == 3) { // Télécharger un jeu spécifique
+			printf("\n\t[Je suis le serveur de téléchargement, je vais télécharger depuis %s.]\n", request.url);
+			// Téléchargement
+			if (request.url != NULL) {
+				// Extraire le nom du jeu
+				char newGame[25]; // tampon pour le nom du nouveau jeu
+				char* start = strstr(request.url, "://"); // trouver "://"
+				char* end = strchr(request.url, '.'); // trouver le premier point
 
-		addGame(newGame, globMem);
-		int i = getGameIndex(newGame);
-		printf("\tTéléchargement depuis %s...\n", url);
-		downloadingGame(i, newGame);
-		globMem->gameStatuses[i] = OP_READY;
+				if (start != NULL) {
+					start += 3; // Passer "://"
 
-		// Détacher de la mémoire partagée avant de quitter
-		shmdt(globMem);
+					size_t length;
+					if (end != NULL) {
+						// Si le point existe
+						length = end - start;
+					} else {
+						// S'il n'y a pas de point, aller jusqu'à la fin de la chaîne
+						length = strlen(start);
+					}
 
-		// Salutations
-		//printf("\n\t[Je suis serveur de chargement, j'ai terminé.]\n");
+					// Pour éviter l'overflow
+					if (length >= sizeof(newGame)) {
+						length = sizeof(newGame) - 1;
+					}
 
-		return EXIT_SUCCESS;
-	} */
+					strncpy(newGame, start, length);
+					newGame[length] = '\0';
+					newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
+				} else {
+					fprintf(stderr, "URL invalide.\n");
+					continue;
+				}
 
+				printf("\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
+
+                addGame(newGame, globMem);
+                int i = getGameIndex(newGame);
+                downloadingGame(i, newGame);
+                globMem->gameStatuses[i] = OP_READY;
+
+                printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
+
+                // Afficher le menu
+				viewMenu();
+				printf("\r\t");
+				fflush(stdout);
+            }
+		}
+	}
 	// Détacher de la mémoire partagée avant de quitter
 	shmdt(globMem);
 

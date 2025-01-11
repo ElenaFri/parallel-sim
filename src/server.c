@@ -22,29 +22,35 @@ void launchServers() {
     };
 
     for (int i = 0; i < NUM_SERVERS; i++) {
+		// Un pipe sera créé pour chaque serveur spécialisé
         if (pipe(pipeFds[i]) == -1) {
             perror("Échec de la création du pipe");
-            return;
+            exit(EXIT_FAILURE);
         }
 
         serverPids[i] = fork();
         if (serverPids[i] < 0) {
             perror("Échec du fork");
-            return;
+            exit(EXIT_FAILURE);
         } else if (serverPids[i] == 0) { // Processus fils, serveur
             close(pipeFds[i][1]); // Fermer l'extrémité d'écriture
+
+            if (dup2(pipeFds[i][0], STDIN_FILENO) == -1) {
+                perror("Erreur de redirection de l'entrée standard");
+                exit(EXIT_FAILURE);
+            }
+            close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
 
             char *args[] = { (char *)serverCommands[i], NULL };
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
-            return;
+            exit(EXIT_FAILURE);
         } else { // Processus principal
             close(pipeFds[i][0]); // Fermer l'extrémité de lecture
             printf("\t[Serveur de code %d lancé avec PID : %d]\n", i + 1, serverPids[i]);
         }
     }
 }
-
 
 // Initialise la requête avec le code, les autres champs restant vierges
 void initRequest(int code, OpRequest* request) {
@@ -83,11 +89,11 @@ void viewMenu() {
 void menu() {
     int code;
     char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
-    prompt:
     viewMenu();
 
+    prompt:
 	while(1) {
-    // Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
+		// Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
 		scanf("%1s", codeStr); // déconseillé mais...
 		//if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
 		//	continue;
@@ -171,6 +177,31 @@ void menu() {
 	}
 }
 
+// Journalisation des temps d'exécution (en format CSV)
+void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
+    FILE *logFile = fopen("execution_times.csv", "a");
+    if (logFile == NULL) {
+        perror("Erreur lors de l'ouverture du fichier de log");
+        return;
+    }
+
+    // Écrire l'en-tête si c'est le premier enregistrement
+    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+        fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
+    }
+
+    // Obtenir le temps actuel
+    time_t now = time(NULL);
+    char *time_str = ctime(&now); // Convertir en chaîne de caractères
+    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+
+    // Écrire dans le fichier au format CSV
+    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+
+    fclose(logFile);
+}
+
+
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = op.code-1;
@@ -180,11 +211,23 @@ int executeRequest(OpRequest op) {
         return -1;
     }
 
+    // Variables pour le chronométrage
+	//clock_t start_time, end_time;
+  //  double time_taken;
+
+  //  start_time = clock();
+
     // Écrire la requête dans le pipe correspondant
-    if (write(pipeFds[index][1], &op, sizeof(OpRequest)) != sizeof(OpRequest)) {
-		perror("Erreur lors de l'écriture dans le pipe");
-		return -1;
-	}
+    ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
+    if (res != sizeof(OpRequest)) {
+        perror("Erreur lors de l'écriture dans le pipe");
+        return -1;
+    }
+  //  end_time = clock();
+
+    // Calculer le temps d'exécution et loguer
+  //  time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
+   // logExecutionTime(op.code, op.name, time_taken);
 
     return 0;
 }
@@ -198,13 +241,14 @@ void stopServers() {
 
 // Termine le jeu
 void end() {
-	viewHistory();
+	//viewHistory();
 	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
 	printf("\tÀ BIENTÔT !\n\n");
 	quit();
 	stopServers();
 	clean();
 }
+
 
 // Simule la barre de chargement
 void printDownloadProgress() {
