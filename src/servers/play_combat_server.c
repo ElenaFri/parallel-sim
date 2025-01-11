@@ -35,20 +35,21 @@ int main() {
 
         if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
             printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
-
+            
             srand(time(NULL));
             printf("\n========%s : MODE COMBAT\n", request.name);
             initOpponents(); // Initialisation des adversaires...
             int opponent = chooseOpponent();
             initSession(request.name, opponents[opponent]->name);
-
+            
             printf("Appuyez sur 'Entrée' pour connaître le résultat.");
             obtainScore();
             fflush(stdout);
-            sleep(3); // on triche... à remplacer par un signal ?
+            sleep(4); // on triche... à remplacer par un signal ?
             viewScore();
             
             printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+            
             // Afficher le menu
 			viewMenu();
 			printf("\r\t");

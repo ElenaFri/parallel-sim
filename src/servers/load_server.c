@@ -45,6 +45,7 @@ int main() {
 
 				if (start != NULL) {
 					start += 3; // Passer "://"
+					
 					size_t length;
 					if (end != NULL) {
 						// Si le point existe
@@ -53,12 +54,12 @@ int main() {
 						// S'il n'y a pas de point, aller jusqu'à la fin de la chaîne
 						length = strlen(start);
 					}
-
+					
 					// Pour éviter l'overflow
 					if (length >= sizeof(newGame)) {
 						length = sizeof(newGame) - 1;
 					}
-
+					
 					strncpy(newGame, start, length);
 					newGame[length] = '\0';
 					newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
@@ -68,14 +69,14 @@ int main() {
 				}
 
 				printf("\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
-
+                
                 addGame(newGame, globMem);
                 int i = getGameIndex(newGame);
                 downloadingGame(i, newGame);
                 globMem->gameStatuses[i] = OP_READY;
                 
                 printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
-
+                
                 // Afficher le menu
 				viewMenu();
 				printf("\r\t");

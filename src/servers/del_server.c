@@ -38,11 +38,11 @@ int main() {
 
         if (request.code == 4) { // Supprimer un jeu spécifique
 			printf("\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
-
+			
 			// Suppression
 			printf("\n\tTentative de suppression du code...\n");
 			sleep(2); // temporisation demandée
-
+			
 			int i = getGameIndex(request.name);
 
 			if (globMem->games[i].code == NULL) {
@@ -58,9 +58,9 @@ int main() {
 			gamesDownloaded--;
 
 			printf("\tLe code de %s a été supprimé avec succès.\n", request.name);
-
+			
 			printf("\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
-
+			
 			// Afficher le menu
 			viewMenu();
 			printf("\r\t");

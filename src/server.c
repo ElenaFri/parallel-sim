@@ -41,12 +41,6 @@ void launchServers() {
             }
             close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
 
-            if (dup2(pipeFds[i][0], STDIN_FILENO) == -1) {
-                perror("Erreur de redirection de l'entrée standard");
-                exit(EXIT_FAILURE);
-            }
-            close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
-
             char *args[] = { (char *)serverCommands[i], NULL };
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
@@ -96,7 +90,7 @@ void menu() {
     int code;
     char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
     viewMenu();
-    
+        
     prompt:
 	while(1) {
 		// Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
@@ -223,19 +217,12 @@ int executeRequest(OpRequest op) {
     
     start_time = clock();
 
-    // Variables pour le chronométrage
-	clock_t start_time, end_time;
-	double time_taken;
-
-	start_time = clock();
-
     // Écrire la requête dans le pipe correspondant
     ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
     if (res != sizeof(OpRequest)) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
     }
-
     end_time = clock();
         
     // Calculer le temps d'exécution et loguer
