@@ -45,8 +45,11 @@ int listGames();
 int loadGame(char* url);
 float delGame(char* name);
 
-// Utilitaires
+// Gestion des connections
+int create_socket(int port);
 void launchServers();
+
+// Utilitaires
 int getGameIndex(char* name);
 void viewMenu();
 void printDownloadProgress();

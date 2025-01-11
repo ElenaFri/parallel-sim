@@ -40,28 +40,40 @@ void termination_handler(int signum) {
     exit(0);
 }
 
-int main() {
-		// Préparer le terrain
-		stopZombies();
-		signal(SIGINT, termination_handler);
+int main(int argc, char *argv[]) 
+{
+    // Vérifie si le port du server à été spécifié
+    if (argc != 2) {
+        fprintf(stderr, "Usage: %s <port>\n", argv[0]);
+        exit(EXIT_FAILURE);
+    }
+    int port = atoi(argv[1]);
 
-		// Initialiser le générateur de nombres aléatoires
-		srand(time(NULL));
 
-		// Initialiser la BDD
-		initGlobalMemory();
+    // Préparer le terrain
+    stopZombies();
+    signal(SIGINT, termination_handler);
 
-		// Lancer les serveurs
-		launchServers();
+    // Initialiser le générateur de nombres aléatoires
+    srand(time(NULL));
 
-		// (Re)lancer le menu, jusqu'à ce que le joueur sorte
-		showPrompt();
+    // Initialiser la BDD
+    initGlobalMemory();
 
-		// Jouer
-		menu();
+    // Lancer les serveurs de sous-traitance
+    launchServers();
 
-		// Nettoyer
-		freeAllSessions();
+    // Lancer le serveur socket
+    create_socket(port);
 
-		return 0;
+    // (Re)lancer le menu, jusqu'à ce que le joueur sorte
+    showPrompt();
+
+    // Jouer
+    menu();
+
+    // Nettoyer
+    freeAllSessions();
+
+    return 0;
 }

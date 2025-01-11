@@ -6,6 +6,75 @@ int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
 
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+
+#define BACKLOG 10 // Nombre de connexions en file d'attente autorisées
+#define BUFFER_SIZE 1024
+
+
+
+int create_socket(int port) 
+{
+    int server_socket, client_socket;
+    struct sockaddr_in server_addr, client_addr;
+    socklen_t client_addr_size = sizeof(client_addr);
+
+    // Créer un socket
+    server_socket = socket(AF_INET, SOCK_STREAM, 0);
+    if (server_socket == -1) {
+        perror("Erreur lors de la création du socket");
+        exit(EXIT_FAILURE);
+    }
+
+    // Configurer l'adresse du serveur
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_addr.s_addr = INADDR_ANY; // Accepter les connexions de n'importe quelle interface
+    server_addr.sin_port = htons(port); // Convertir le port en format réseau
+
+    // Lier le socket à l'adresse et au port
+    if (bind(server_socket, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1) {
+        perror("Erreur lors de la liaison (bind)");
+        close(server_socket);
+        exit(EXIT_FAILURE);
+    }
+
+    // Mettre le socket en mode écoute
+    if (listen(server_socket, BACKLOG) == -1) {
+        perror("Erreur lors de la mise en écoute (listen)");
+        close(server_socket);
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Serveur en écoute sur le port %d...\n", port);
+
+    // Accepter des connexions de client en boucle
+    while (1) {
+        client_socket = accept(server_socket, (struct sockaddr *)&client_addr, &client_addr_size);
+        if (client_socket == -1) {
+            perror("Erreur lors de l'acceptation de la connexion");
+            continue;
+        }
+
+        printf("Connexion acceptée de %s:%d\n",
+               inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
+
+        //handle_client(client_socket);
+    }
+
+    close(server_socket); // Fermer le socket du serveur
+    return 0;
+}
+
+
+
+
+
 // Lance les serveurs au début de la session
 void launchServers() {
     char shmid_str[10];
