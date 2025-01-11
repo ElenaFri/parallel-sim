@@ -23,6 +23,14 @@ typedef struct {
 	int flag; // 1 si opération bloquante, 0 si opération non bloquante
 } OpRequest;
 
+typedef struct 
+{
+	int sock; // Numero de la connection du client
+	char pseudo[25]; // Pseudo du client
+	Status gameStatuses[GAMES_NB]; // Statut de chaque jeu du client
+} client;
+
+
 /* Fonctions */
 // Menu des opérations
 void menu();

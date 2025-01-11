@@ -66,7 +66,8 @@ void listOpponents() {
 }
 
 // S'initialiser soit-même, en utilisant la fonction précédente -> variable globale 'me'
-void enterServer() {
+void enterServer() 
+{
 	myself = malloc(sizeof(Player));
     if (myself == NULL) {
         fprintf(stderr, "Erreur d'allocation de mémoire pour 'myself'.\n");
@@ -107,7 +108,8 @@ void quit() {
 
 // Choisit un adversaire parmi ceux disponibles
 // Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
-int chooseOpponent() {
+int chooseOpponent() 
+{
 	int opponent_no = rand() % MAX_OPPONENTS;
 	printf("\tVotre adversaire sera tiré au sort... ");
 	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre

@@ -28,7 +28,8 @@ void initGlobalMemory() {
 }
 
 // Afficher l'entête du menu
-void showPrompt() {
+void showPrompt() 
+{
 	enterServer();
 	printf("\tQue souhaitez-vous faire ?\n");
 }

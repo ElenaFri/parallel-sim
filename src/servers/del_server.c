@@ -29,7 +29,8 @@ int main() {
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
-    while (1) {
+    while (1) 
+    {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
             perror("Erreur lors de la lecturee dans le pipe");

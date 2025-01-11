@@ -30,6 +30,7 @@ typedef struct {
 	int operationCount; // Nombre d'opérations en cours
 } Memory;
 
+
 /* Fonctions */
 // Initialisation & libération de la mémoire
 void initGame(char* name, Game* game);

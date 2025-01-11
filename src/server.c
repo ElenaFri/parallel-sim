@@ -75,7 +75,8 @@ int getGameIndex(char* name) {
 }
 
 // Affiche les lignes du menu
-void viewMenu() {
+void viewMenu() 
+{
 	printf("\n1 - Rechercher un jeu\n");
     printf("2 - Afficher tous les jeux disponibles\n");
     printf("3 - Télécharger un nouveau jeu\n");
@@ -86,13 +87,15 @@ void viewMenu() {
 }
 
 // Menu des opérations
-void menu() {
+void menu() 
+{
     int code;
     char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
     viewMenu();
-        
+    
     prompt:
-	while(1) {
+	while(1) 
+    {
 		// Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
 		scanf("%1s", codeStr); // déconseillé mais...
 		//if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
@@ -101,7 +104,8 @@ void menu() {
 		code = atoi(codeStr);
 
 		// Si on décide de quitter
-		if (code == 7) {
+		if (code == 7)
+        {
 			 end();
 			 return;
 		}
@@ -113,67 +117,78 @@ void menu() {
 		initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
 
 		// Vérifications
-		if (!(code >=0 && code <=7)) {
+		if (!(code >=0 && code <=7)) 
+        {
 				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
 				free(name);
 				free(url);
-		} else if (code == 3) {
+		} 
+        else if (code == 3)
+        {
 				fetch_url:
 				printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
 				char url [256];
 				scanf("%s", url);
 				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) {
+				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) 
+                {
 						char c;
 						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
 						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
 						scanf("%c", &c);
-						if(c == 'm' || c == 'M') {
+						if(c == 'm' || c == 'M') 
+                        {
 								goto prompt;
 						} else {
 								goto fetch_url;
 						}
-				} else {
+				} 
+                else 
+                {
 						strncpy(request.url, url, sizeof(request.url) - 1);
 						request.url[sizeof(request.url) - 1] = '\0';
 				}
-    } else if (code == 1 || code == 4 || code == 5 || code == 6) { // Pour la plupart des actions, on a besoin du nom du jeu
-        printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
-        scanf("%s", name);
-        snprintf(request.name, sizeof(request.name), "%s", name);
+        } 
+        else if (code == 1 || code == 4 || code == 5 || code == 6) 
+        { 
+            // Pour la plupart des actions, on a besoin du nom du jeu
+            printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
+            scanf("%s", name);
+            snprintf(request.name, sizeof(request.name), "%s", name);
 
-        if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-			int index = getGameIndex(name);
-            if (globMem->games[index].code == NULL) {
-               printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
-               printf("\tVoulez-vous le télécharger ? o/n\n=> ");
-			   char resp;
-			   scanf(" %c", &resp);
-			   printf("\tTéléchargement rapide...\n");
-			   if(resp == 'o' || resp == 'O') {
-					if (downloadingGame(index, name) != 0) {
-						return;
-					} else {
-						goto execution;
-					}
-			   } else {
-					printf("\tDans ce cas, choisissez autre chose.\n");
-			   }
-               free(name);
-               free(url);
-               goto prompt;
+            if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
+                int index = getGameIndex(name);
+                if (globMem->games[index].code == NULL) {
+                printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
+                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
+                char resp;
+                scanf(" %c", &resp);
+                printf("\tTéléchargement rapide...\n");
+                if(resp == 'o' || resp == 'O') {
+                        if (downloadingGame(index, name) != 0) {
+                            return;
+                        } else {
+                            goto execution;
+                        }
+                } else {
+                        printf("\tDans ce cas, choisissez autre chose.\n");
+                }
+                free(name);
+                free(url);
+                goto prompt;
+                }
+
             }
-
-         }
-		}
-		// Exécution
-		execution:
-		free(name);
-		free(url);
-		code = 0;
-		if(executeRequest(request) == 0) {
-			goto prompt;
-		}
+        }
+        // Exécution
+        execution:
+        free(name);
+        free(url);
+        code = 0;
+        if(executeRequest(request) == 0) 
+        {
+            goto prompt;
+        }
 	}
 }
 
@@ -224,7 +239,7 @@ int executeRequest(OpRequest op) {
         return -1;
     }
     end_time = clock();
-        
+    
     // Calculer le temps d'exécution et loguer
     time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
     logExecutionTime(op.code, op.name, time_taken); 
