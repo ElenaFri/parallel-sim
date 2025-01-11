@@ -37,14 +37,40 @@ int main(int argc, char *argv[]) {
 	
 	// Téléchargement
     if (url != NULL) {
-		char newGame[25];
-		printf("\n\tComment s'appelle le nouveau jeu que vous voulez télécharger?\n=> ");
-		scanf("%s", newGame);
+		char newGame[25]; // tampon pour le nom du nouveau jeu
+		char* start = strstr(url, "://"); // trouver "://"
+		char* end = strchr(url, '.'); // trouver le premier point
 
-		addGame(newGame, globMem);
-		int i = getGameIndex(newGame);
-		printf("\tTéléchargement depuis %s...\n", url);
-		downloadingGame(i, newGame);
+		if (start != NULL) {
+			start += 3; // Passer "://"
+					
+			size_t length;
+			if (end != NULL) {
+				// Si le point existe
+				length = end - start;
+			} else {
+				// S'il n'y a pas de point, aller jusqu'à la fin de la chaîne
+				length = strlen(start);
+			}
+					
+			// Pour éviter l'overflow
+			if (length >= sizeof(newGame)) {
+				length = sizeof(newGame) - 1;
+			}
+					
+			strncpy(newGame, start, length);
+			newGame[length] = '\0';
+			newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
+		} else {
+			fprintf(stderr, "URL invalide.\n");
+			return EXIT_FAILURE;
+		}
+
+		printf("\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, url);
+                
+        addGame(newGame, globMem);
+        int i = getGameIndex(newGame);
+        downloadingGame(i, newGame);
 		globMem->gameStatuses[i] = OP_READY;
 		
 		// Détacher de la mémoire partagée avant de quitter
