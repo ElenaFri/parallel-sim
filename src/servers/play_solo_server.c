@@ -35,7 +35,7 @@ int main() {
 
         if (request.code == 5) { // Jouer contre l'ordinateur
 			printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
-			
+
 			srand(time(NULL));
 
 			// Jeu
@@ -51,7 +51,7 @@ int main() {
 			viewScore();
 			
 			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-			
+
 			// Afficher le menu
 			viewMenu();
 			printf("\r\t");

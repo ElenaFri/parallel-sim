@@ -23,7 +23,7 @@ int main() {
         perror("erreur de shmat");
         return EXIT_FAILURE;
     }
-    
+
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
@@ -61,9 +61,9 @@ int main() {
 						statusToString(globMem->gameStatuses[i]),
 						globMem->games[i].size);
 				}
-			}		
+			}
 			printf("\n\t[Je suis le serveur d'affichage, j'ai terminé mais je reste en standby.]\n");
-			
+
 			// Afficher le menu
 			viewMenu();
 			printf("\r\t");
@@ -72,6 +72,6 @@ int main() {
     }
     // Nettoyage
     shmdt(globMem);
-    
+
     return EXIT_SUCCESS;
 }
