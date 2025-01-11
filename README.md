@@ -23,24 +23,19 @@ La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, q
 
 ## Code
 
-Cette version présente les modifications suivantes par rapport à la version de base :
-
-_(à modifier, bien sûr)_
+Cette version présente les modifications suivantes par rapport à la version 2.1 :
 
 - Dans `servers.c` :
-	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiées, en utilisant _execv()_ ou _system()_ ;
-	- En adéquation avec ce comportement modifié, les fonctions implémentant les opérations du serveur ( _searchGame(), listGames(), loadGame(), delGame()_ ) ont été supprimées ;
-	- Du code implémentant la mémoire partagée a été rajouté ;
-	- Ajouté également des messages à l'attention de l'utilisateur, révélant la présence et les actions du serveur principal, opposé aux serveurs spécialisés ;
-- Dans `launcher.c` :
-	- Les fonctions implémentant les opérations du serveur ( _playSolo(), playCombat()_ ) ont été supprimées ;
-- Dans le répertoire `servers/` nouvellement créé dans `src/` et `obj/`, respectivement :
-	- Un fichier `*.c` par opération a été créée dans le répertoire des sources, encapsulant la logique de chaque opération distincte, qu'il s'agisse de celles bloquantes ou non-bloquantes ;
-	- De même dans le répertoire des fichiers objets, un fichier `*.o` est créé à la compilation, pour chaque serveur spécialisé ;
-	- Du code implémentant la mémoire partagée a été rajouté aux serveurs, la bibliothèque `sys/shm.h` nécessaire au fonctionnement de celle-ci, importée ;
-	- Tous les serveurs sont verbeux et affichent des informations sur leurs actions ;
-- Dans _Makefile_ :
-	- Le fichier Makefile a été modifié de manière à inclure la compilation des nouveaux exécutables (la différence majeure étant que, justement, ils sont plusieurs à partir de cette version).
+	- La fonction _launchServers()_ a été ajoutée, permettant de la lancer les serveurs de sous-traitance en mode attente, assurée par une boucle infinie ;
+		- Chaque serveur est lancé dans le processus fils d'un fork ;
+		- Son PID est récupéré et stocké dans un tableau (actuellement utilisé pour enrichir l'affichage et surtout, arrêter les serveurs de manière efficace) ;
+		- La duplication de descripteurs de fichiers ( `dup2()` ) est utilisée pour créer un canal de communication ; 
+		- C'est également dans _launchServer()_ qu'est initialisée désormais la variable d'environnement permettant d'utiliser la mémoire partagée (i.e. la base de données de jeux) ;
+	- Ce nouveau aménagement simplifie à l'extrême la fonction _executeRequest()_, qui ne fait plus qu'envoyer, en écrivant dans un pipe, la demande d'opération au serveur concerné ;
+	- La localisation du menu a changé : le premier affichage est toujours assuré par la fonction _menu()_, alors que les rappels / réaffichages ont été déplacés dans les serveurs dédiés pour éviter les interférences avec les messages de ces serveurs.
+- Dans le répertoire `servers/` :
+	- Les serveurs restent actifs en permanence ;
+	- À la lecture d'une requête d'opération envoyée via un pipe, serveur vérifie si le code de celle-ci est le bon, exécute l'opération et réaffiche le menu.
 
 ## Captures d'écran
 
