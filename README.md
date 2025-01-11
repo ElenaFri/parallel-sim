@@ -44,7 +44,19 @@ _(à modifier, bien sûr)_
 
 ## Captures d'écran
 
-_à fournir_
+Les PIDs des serveurs dédiés sont affichés au lancement du jeu :
+
+![Server PIDs](screenshots/server_pids.png)
+
+Voici deux exemples de serveurs :
+
+![load_server](screenshots/load_server.png)
+
+![game_server](screenshots/game_server.png)
+
+`execution_time.txt`, fichier d'agrégation des opérations lancées par le serveur principal et des temps d'exécution correspondants :
+
+![execution_time.txt](screenshots/execution_time.png)
 
 ## Livrables
 
