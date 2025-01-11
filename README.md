@@ -2,20 +2,19 @@
 
 ## Sujet
 
-- Ceci est une simulation __ d'un serveur de jeux, **v2.2**, qui sait :
-    - Créer une base de données (en variable globale), qui sera exploitée par la suite ;
+- Ceci est une simulation _distante_ d'un serveur de jeux, **v3.0**, qui sait :
+    - Créer une base de données, exploitée par la suite ;
     - Consulter cette base soit pour
 		- afficher la liste intégrale des jeux disponibles, ou pour
 		- télécharger un ou plusieurs jeux proposés ;
     - Effacer le jeu téléchargé - sans pour autant toucher à la base de données créée au lancement du serveur ;
     - Lancer un jeu téléchargé, pour jouer en solo ou contre un autre joueur.
-- Le client impose une exécution des opérations **en parallèle** :
-	- Un serveur dédié répond de chaque opération.
-	- Les serveurs sont toujours actifs : le serveur principal va juste leur transférer les arguments des opérations à exécuter.
+- Le client impose une exécution des opérations **en parallèle**.
+	- La parallélisation pour **v3.0** se fait en réseau : les opérations du jeu sont réalisées sur une ou plusieurs machines distante(s).
 
 ### Solution
 
-La parallélisation pour **v2.2** se fait avec des pipes.
+Il est recommandé d'utiliser soit les sockets, soit RPC ( _Remote Procedure Call_).
 
 ## Contrôles
 
@@ -25,7 +24,7 @@ La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, q
 
 Cette version présente les modifications suivantes par rapport à la version de base :
 
-_(à modifier, bien sûr)_
+_(à modifier)_
 
 - Dans `servers.c` :
 	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiées, en utilisant _execv()_ ou _system()_ ;
@@ -48,7 +47,8 @@ _à fournir_
 
 ## Livrables
 
-- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_2_2_multi_pipe`.
+
+- Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_3_0_network_socket`. C'est la dernière version du serveur, fonctionnant à distance.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 
 La liste exhaustive des branches est fournie sur `main`.
