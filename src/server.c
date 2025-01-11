@@ -1,24 +1,25 @@
 #include "init.h"
 #include "server.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <pthread.h>
+#include <unistd.h>  // pour close
+
 int gamesDownloaded = 0;
 int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
 
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-
-#define BACKLOG 10 // Nombre de connexions en file d'attente autorisées
+#define BACKLOG 20 // Nombre de connexions en file d'attente autorisées
 #define BUFFER_SIZE 1024
 
 
 
+//Créer un socket server qui accepte les connexions des clients
 int create_socket(int port) 
 {
     int server_socket, client_socket;
@@ -54,22 +55,71 @@ int create_socket(int port)
     printf("Serveur en écoute sur le port %d...\n", port);
 
     // Accepter des connexions de client en boucle
-    while (1) {
+    while (1) 
+    {
+        // Accepte une connexion quand on en recoit
         client_socket = accept(server_socket, (struct sockaddr *)&client_addr, &client_addr_size);
         if (client_socket == -1) {
             perror("Erreur lors de l'acceptation de la connexion");
             continue;
         }
 
+        // Afficher qui c'est connecté
         printf("Connexion acceptée de %s:%d\n",
                inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
 
-        //handle_client(client_socket);
+        // Créer un thread pour gérer le client
+        pthread_t client_thread;
+        if (pthread_create(&client_thread, NULL, handle_client, (void *)&client_socket) != 0) 
+        {
+
+            perror("Erreur lors de la création du thread");
+            close(client_socket);
+            continue;
+        }
     }
 
     close(server_socket); // Fermer le socket du serveur
     return 0;
 }
+
+
+
+// Thread pour gérer la communication avec un client
+void *handle_client(void *client_socket) 
+{
+    // On cast le numéro de socket du nouveau client
+    int sock = *(int *)client_socket;
+    close(sock);
+
+    char buffer[BUFFER_SIZE];
+    ssize_t bytes_read;
+
+    printf("Client connecté sur le socket %d\n", sock);
+
+    // Communique avec le client jusqu'à ce qu'il se déconnecte
+    while ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0) 
+    {
+        buffer[bytes_read] = '\0';
+        printf("Reçu du client %d: %s", sock, buffer);
+        
+        // Répondre au client
+        if (send(sock, buffer, bytes_read, 0) < 0) {
+            perror("Erreur lors de l'écriture au client");
+            break;
+        }
+    }
+
+    if (bytes_read == 0) {
+        printf("Client déconnecté sur le socket %d\n", sock);
+    } else if (bytes_read < 0) {
+        perror("Erreur de lecture depuis le client");
+    }
+
+    close(sock);
+    pthread_exit(NULL);
+}
+
 
 
 

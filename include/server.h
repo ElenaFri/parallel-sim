@@ -47,6 +47,7 @@ float delGame(char* name);
 
 // Gestion des connections
 int create_socket(int port);
+void* handle_client(void* client_socket); 
 void launchServers();
 
 // Utilitaires
