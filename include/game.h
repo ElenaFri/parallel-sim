@@ -4,16 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define GAMES_NB 20
 
+#define GAMES_NB 20
 extern int gamesOnServer;
 
-/* Structures */
-typedef struct {
-	char name[25];
-	char* code; // NULL si le jeu n'a pas encore été téléchargé
-	float size;
-} Game;
 
 typedef enum {
 	OP_UNAVAILABLE, // 0 = Si le jeu n'a pas encore été téléchargé
@@ -24,12 +18,26 @@ typedef enum {
 	OP_FAILED // 5 = Terminé avec erreur(s)
 } Status;
 
+typedef struct 
+{
+	int sock; // Numero de la connection du client
+	char pseudo[25]; // Pseudo du client
+	Status gameStatuses[GAMES_NB]; // Statut de chaque jeu du client
+} client;
+
+
+/* Structures */
+typedef struct {
+	char name[25];
+	char* code; // NULL si le jeu n'a pas encore été téléchargé
+	float size;
+} Game;
+
 typedef struct {
 	Game games[GAMES_NB];
 	Status gameStatuses[GAMES_NB];
 	int operationCount; // Nombre d'opérations en cours
 } Memory;
-
 
 /* Fonctions */
 // Initialisation & libération de la mémoire

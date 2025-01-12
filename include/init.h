@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game.h"
+#include "server.h"
 
 #define DEBUG printf("Line %d: WTF?\n", __LINE__);
 

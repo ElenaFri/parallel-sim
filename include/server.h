@@ -5,12 +5,15 @@
 #include <time.h> // pour le chrono
 #include <sys/types.h>
 #include <sys/wait.h>
-
 #include "game.h"
 
 #define NUM_SERVERS 6
 #define NBCLIENT 20 // Nombre de connexions autorisées
 #define BUFFER_SIZE 1024 // Taille des réponses socket
+#define GAMES_NB 20
+
+
+
 
 extern int server_socket;
 extern int gamesDownloaded;
@@ -25,13 +28,6 @@ typedef struct {
 	char url[200]; // Adresse de téléchargement
 	int flag; // 1 si opération bloquante, 0 si opération non bloquante
 } OpRequest;
-
-typedef struct 
-{
-	int sock; // Numero de la connection du client
-	char pseudo[25]; // Pseudo du client
-	Status gameStatuses[GAMES_NB]; // Statut de chaque jeu du client
-} client;
 
 
 extern client clients[NBCLIENT];

@@ -75,12 +75,6 @@ int main(int argc, char *argv[])
     // Lancer le serveur socket
     create_socket(port);
 
-    // (Re)lancer le menu, jusqu'à ce que le joueur sorte
-    showPrompt();
-
-    // Jouer
-    menu();
-
     // Nettoyer
     freeAllSessions();
 

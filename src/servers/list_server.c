@@ -9,10 +9,12 @@
 #include "init.h"
 
 // Affiche la liste des jeux disponibles, téléchargés ou pas.
-int main() {
+int main() 
+{
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
+    if (shm_id_str == NULL) 
+	{
         fprintf(stderr, "ID de mémoire partagée introuvable dans la variable d'environnement.\n");
         return EXIT_FAILURE;
     }
@@ -27,7 +29,8 @@ int main() {
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
-    while (1) {
+    while (1) 
+	{
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
             perror("Erreur lors de la lecture dans le pipe");
@@ -62,7 +65,7 @@ int main() {
 						statusToString(globMem->gameStatuses[i]),
 						globMem->games[i].size);
 				}
-			}		
+			}
 			printf("\n\t[Je suis le serveur d'affichage, j'ai terminé mais je reste en standby.]\n");
 			
 			// Afficher le menu

@@ -14,6 +14,8 @@ int server_socket;
 int clientConnected = 0;
 client clients[NBCLIENT];
 int gamesDownloaded = 0;
+
+
 int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
@@ -105,8 +107,7 @@ void *handle_client(void *client_socket)
 
     // Envoyer un message de confirmation
     strncpy(buffer, "***Confirmation***", sizeof(buffer) - 1);
-    buffer[sizeof(buffer) - 1] = '\0'; // Assurer une chaîne terminée
-
+    buffer[sizeof(buffer) - 1] = '\0';
     if (send(sock, buffer, strlen(buffer), 0) < 0) 
     {
         perror("Erreur lors de l'écriture au client");
@@ -134,30 +135,33 @@ void *handle_client(void *client_socket)
 
 
 
+    int code; // Code des requêtes
+    char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
+
     // Communique avec le client jusqu'à ce qu'il se déconnecte
+    prompt:
     while (1) 
     {
-        // Réservez le premier char pour le type de réponse
-        buffer[0] = 1;
-
-        // Copiez le menu dans le reste du buffer à partir de l'index 1
+        
+        // Charger le menu dans le buffer
+        buffer[0] = 1; // Réservez le premier char pour le type de réponse
         strncpy(buffer + 1, getViewMenu(), sizeof(buffer) - 2);
         buffer[sizeof(buffer) - 1] = '\0';
-        printf("Envoyer au client %d: %s", sock, buffer);
 
         // Envoyer le menu au client
-        if (send(sock, buffer, bytes_read, 0) < 0) {
+        if (send(sock, buffer, bytes_read, 0) < 0) 
+        {
             perror("Erreur lors de l'écriture au client");
             break;
         }
 
-        // Lire la réponse du client
+        // Lire la réponse du client (qui doit être une requête entre 1 et 7)
         if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
         {
                 buffer[bytes_read] = '\0';
-                printf("Reçu du client %d: %s", sock, buffer);
+                printf("Reçu du client %d la requête: %s\n", sock, buffer);
         }
-        else if (bytes_read == 0) 
+        else if (bytes_read == 0)
         {
             printf("Client déconnecté sur le socket %d\n", sock);
         }   
@@ -166,6 +170,100 @@ void *handle_client(void *client_socket)
             perror("Erreur de lecture depuis le client");
         }
 
+        code = atoi(buffer);
+
+        // Si on décide de quitter
+        if (code == 7)
+        {
+            end();
+            return;
+        }
+
+        // Initialisation de la demande
+        char* name = malloc(25 * sizeof(char));
+        char* url = calloc(200, sizeof(char));
+        OpRequest request;
+        initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
+
+        // Vérifications
+        if (!(code >=0 && code <=7)) 
+        {
+            strncpy(buffer, "x\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ", sizeof(buffer) - 1);
+            buffer[0] = 1;
+            if (send(sock, buffer, strlen(buffer), 0) < 0) 
+            {
+                perror("Erreur lors de l'écriture au client");
+                return;
+            }
+            free(name);
+            free(url);
+        } 
+        else if (code == 3)
+        {
+                fetch_url:
+                printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
+                char url [256];
+                scanf("%s", url);
+                // Vérifier l'URL (a minima dans cette version)
+                if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) 
+                {
+                        char c;
+                        printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
+                        while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
+                        scanf("%c", &c);
+                        if(c == 'm' || c == 'M') 
+                        {
+                                goto prompt;
+                        } else {
+                                goto fetch_url;
+                        }
+                } 
+                else 
+                {
+                        strncpy(request.url, url, sizeof(request.url) - 1);
+                        request.url[sizeof(request.url) - 1] = '\0';
+                }
+        } 
+        else if (code == 1 || code == 4 || code == 5 || code == 6) 
+        { 
+            // Pour la plupart des actions, on a besoin du nom du jeu
+            printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
+            scanf("%s", name);
+            snprintf(request.name, sizeof(request.name), "%s", name);
+
+            if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
+                int index = getGameIndex(name);
+                if (globMem->games[index].code == NULL) {
+                printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
+                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
+                char resp;
+                scanf(" %c", &resp);
+                printf("\tTéléchargement rapide...\n");
+                if(resp == 'o' || resp == 'O') {
+                        if (downloadingGame(index, name) != 0) {
+                            return;
+                        } else {
+                            goto execution;
+                        }
+                } else {
+                        printf("\tDans ce cas, choisissez autre chose.\n");
+                }
+                free(name);
+                free(url);
+                goto prompt;
+                }
+
+            }
+        }
+        // Exécution
+        execution:
+        free(name);
+        free(url);
+        code = 0;
+        if(executeRequest(request) == 0) 
+        {
+            goto prompt;
+        }
     }
 
     close(sock);
@@ -224,9 +322,14 @@ void launchServers() {
     }
 }
 
+
+
+
 // Initialise la requête avec le code, les autres champs restant vierges
 void initRequest(int code, OpRequest* request) {
-    if (code < 1 || code > 6) { // vérifier la validité du code
+    if (code < 1 || code > 6) 
+    { 
+        // vérifier la validité du code
         fprintf(stderr, "Code d'opération non valide: %d\n", code);
         return;
     }
@@ -235,6 +338,8 @@ void initRequest(int code, OpRequest* request) {
     request->url[0] = '\0';
     request->flag = (code == 5 || code == 6) ? 0 : 1;
 }
+
+
 
 // Renvoie l'indice du jeu dans le tableau
 int getGameIndex(char* name) {
