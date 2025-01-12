@@ -4,7 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-
+#define NUM_SERVERS 6
+#define NBCLIENT 20 // Nombre de connexions autorisées
 #define GAMES_NB 20
 extern int gamesOnServer;
 
@@ -23,21 +24,24 @@ typedef struct
 	int sock; // Numero de la connection du client
 	char pseudo[25]; // Pseudo du client
 	Status gameStatuses[GAMES_NB]; // Statut de chaque jeu du client
+	char* code[GAMES_NB]; // Code du jeu chez le client
+	int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture, Deux pipe pour chaque serveur dédié
 } client;
 
 
 /* Structures */
 typedef struct {
 	char name[25];
-	char* code; // NULL si le jeu n'a pas encore été téléchargé
 	float size;
 } Game;
 
 typedef struct {
+	client clients[NBCLIENT];
 	Game games[GAMES_NB];
-	Status gameStatuses[GAMES_NB];
 	int operationCount; // Nombre d'opérations en cours
 } Memory;
+
+
 
 /* Fonctions */
 // Initialisation & libération de la mémoire

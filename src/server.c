@@ -15,8 +15,6 @@ int clientConnected = 0;
 client clients[NBCLIENT];
 int gamesDownloaded = 0;
 
-
-int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
 

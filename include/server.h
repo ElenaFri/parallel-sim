@@ -1,4 +1,4 @@
-#pragma once
+6#pragma once
 
 #include <unistd.h> // pour usleep()
 #include <signal.h>
@@ -8,16 +8,13 @@
 #include "game.h"
 
 #define NUM_SERVERS 6
-#define NBCLIENT 20 // Nombre de connexions autorisées
 #define BUFFER_SIZE 1024 // Taille des réponses socket
-#define GAMES_NB 20
 
 
 
 
 extern int server_socket;
 extern int gamesDownloaded;
-extern int pipeFds[NUM_SERVERS][2];
 extern pid_t serverPids[NUM_SERVERS];
 
 /* Structures */
