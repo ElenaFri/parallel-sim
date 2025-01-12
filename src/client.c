@@ -68,7 +68,7 @@ void communicate_with_server()
 
         // Afficher la réponse
         buffer[bytes_received] = '\0';  // Terminer la chaîne reçue
-        printf("Serveur: %s\n", buffer);
+        printf("Serveur: %s\n", buffer+1); // On affiche pas le 1er char puisque c'est un code 
 
         // Si le premier octet du message est 1, c'est qu'une réponse est attendue
         if (buffer[0] == 1)
