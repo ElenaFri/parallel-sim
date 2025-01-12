@@ -92,15 +92,21 @@ int create_socket(int port)
 // Thread pour gérer la communication avec un client
 void *handle_client(void *client_socket) 
 {
+    // Stockage des infos du nouveau client
+    clientConnected++;
+    int index = clientConnected
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
     printf("Client connecté sur le socket %d\n", sock);
+    globMem.clients[index - 1].sock = sock; 
+
+    // Initialiser les pipes pour ce client
+    initializePipesForClient(&globMem.clients[index]);
 
 
-    clientConnected++;
+
     char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
     ssize_t bytes_read;
-
 
 
     // Envoyer un message de confirmation
@@ -119,7 +125,7 @@ void *handle_client(void *client_socket)
     if (bytes_read > 0) 
     {
         buffer[bytes_read] = '\0'; // Assurer une chaîne terminée
-        snprintf(clients[clientConnected - 1].pseudo, sizeof(clients[clientConnected - 1].pseudo), "%s", buffer);
+        snprintf(globMem.clients[index - 1].pseudo, sizeof(globMem.clients[index - 1].pseudo), "%s", buffer);
         printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
     }
     else if (bytes_read == 0) 
@@ -375,6 +381,20 @@ void *handle_client(void *client_socket)
 
 
 
+// Fonction pour initialiser les pipes pour un client
+void initializePipesForClient(client* newClient) {
+    for (int i = 0; i < NUM_SERVERS; i++) {
+        // Créer un pipe pour ce serveur
+        if (pipe(newClient->pipeFds[i]) == -1) {
+            perror("Erreur lors de la création du pipe");
+            exit(EXIT_FAILURE); // Sortir en cas d'erreur
+        }
+
+        printf("Pipe créé pour le client (Lecture: %d, Écriture: %d) pour le serveur %d\n", 
+               newClient->pipeFds[i][0], newClient->pipeFds[i][1], i);
+    }
+}
+
 
 
 
@@ -393,32 +413,23 @@ void launchServers() {
         "./play_combat_server"
     };
 
-    for (int i = 0; i < NUM_SERVERS; i++) {
-		// Un pipe sera créé pour chaque serveur spécialisé
-        if (pipe(pipeFds[i]) == -1) {
-            perror("Échec de la création du pipe");
-            exit(EXIT_FAILURE);
-        }
-
+    for (int i = 0; i < NUM_SERVERS; i++) 
+    {
         serverPids[i] = fork();
         if (serverPids[i] < 0) {
             perror("Échec du fork");
             exit(EXIT_FAILURE);
-        } else if (serverPids[i] == 0) { // Processus fils, serveur
-            close(pipeFds[i][1]); // Fermer l'extrémité d'écriture
-            
-            if (dup2(pipeFds[i][0], STDIN_FILENO) == -1) {
-                perror("Erreur de redirection de l'entrée standard");
-                exit(EXIT_FAILURE);
-            }
-            close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
-
+        } 
+        else if (serverPids[i] == 0) 
+        { // Processus fils, serveur
             char *args[] = { (char *)serverCommands[i], NULL };
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
             exit(EXIT_FAILURE);
-        } else { // Processus principal
-            close(pipeFds[i][0]); // Fermer l'extrémité de lecture
+        } 
+        else 
+        { 
+            // Processus principal
             printf("\t[Serveur de code %d lancé avec PID : %d]\n", i + 1, serverPids[i]);
         }
     }

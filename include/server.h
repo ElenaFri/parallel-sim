@@ -7,7 +7,6 @@
 #include <sys/wait.h>
 #include "game.h"
 
-#define NUM_SERVERS 6
 #define BUFFER_SIZE 1024 // Taille des réponses socket
 
 
@@ -27,7 +26,6 @@ typedef struct {
 } OpRequest;
 
 
-extern client clients[NBCLIENT];
 
 /* Fonctions */
 // Menu des opérations
