@@ -73,7 +73,6 @@ void communicate_with_server()
         // Si le premier octet du message est 1, c'est qu'une réponse est attendue
         if (buffer[0] == 1)
         {
-            printf("Veuillez entrer votre réponse : ");
             fgets(buffer, BUFFER_SIZE, stdin);
 
             // Supprimer le caractère de nouvelle ligne (\n) de fgets
@@ -86,7 +85,7 @@ void communicate_with_server()
             }
             else
             {
-                printf("Réponse envoyée au serveur\n");
+                printf("\n");
             }
         }
     }

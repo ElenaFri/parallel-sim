@@ -214,7 +214,6 @@ void *handle_client(void *client_socket)
                 if ((bytes_read = recv(sock, url, sizeof(url) - 1, 0)) > 0)
                 {
                         buffer[bytes_read] = '\0';
-                        printf("Reçu du client %d la requête: %s\n", sock, buffer);
                 }
                 else if (bytes_read == 0)
                 {
@@ -228,10 +227,30 @@ void *handle_client(void *client_socket)
                 // Vérifier l'URL (a minima dans cette version)
                 if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) 
                 {
-                        char c;
-                        printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
-                        while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
-                        scanf("%c", &c);
+                        char c = 'u';
+                        // Demander au client de saisir un charactère 'u' ou 'm'
+                        buffer[0] = 1; // Code du message
+                        snprintf(buffer + 1, sizeof(buffer) - 1, "\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
+                        if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+                        {
+                            perror("Erreur lors de l'écriture au client");
+                            return;
+                        }
+
+                        // Recevoir le charactère saisie
+                        if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+                        {
+                                c = buffer[0];
+                        }
+                        else if (bytes_read == 0)
+                        {
+                            printf("Client déconnecté sur le socket %d\n", sock);
+                        }   
+                        else if (bytes_read < 0) 
+                        {
+                            perror("Erreur de lecture depuis le client");
+                        }
+
                         if(c == 'm' || c == 'M') 
                         {
                                 goto prompt;
@@ -262,7 +281,6 @@ void *handle_client(void *client_socket)
             if ((bytes_read = recv(sock, name, sizeof(name) - 1, 0)) > 0)
             {
                     buffer[bytes_read] = '\0';
-                    printf("Reçu du client %d la requête: %s\n", sock, buffer);
             }
             else if (bytes_read == 0)
             {
@@ -276,26 +294,67 @@ void *handle_client(void *client_socket)
 
             // Vérification lier au nom du jeu
             snprintf(request.name, sizeof(request.name), "%s", name);
-            if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
+            if (code == 5 || code == 6) 
+            { 
+                // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
                 int index = getGameIndex(name);
-                if (globMem->games[index].code == NULL) {
-                printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
-                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
-                char resp;
-                scanf(" %c", &resp);
-                printf("\tTéléchargement rapide...\n");
-                if(resp == 'o' || resp == 'O') {
-                        if (downloadingGame(index, name) != 0) {
-                            return;
-                        } else {
-                            goto execution;
-                        }
-                } else {
-                        printf("\tDans ce cas, choisissez autre chose.\n");
-                }
-                free(name);
-                free(url);
-                goto prompt;
+                if (globMem->games[index].code == NULL) 
+                {
+                    // Demander au client s'il veut télécharger le jeu
+                    buffer[0] = 1; // Code du message
+                    snprintf(buffer + 1, sizeof(buffer) - 1, "\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\tVoulez-vous le télécharger ? o/n\n=> ", name);
+                    if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+                    {
+                        perror("Erreur lors de l'écriture au client");
+                        return;
+                    }
+
+                    // Recevoir sa réponse (oui ou non)
+                    char resp = 'n';
+                    if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+                    {
+                            resp = buffer[0];
+                    }
+                    else if (bytes_read == 0)
+                    {
+                        printf("Client déconnecté sur le socket %d\n", sock);
+                    }   
+                    else if (bytes_read < 0) 
+                    {
+                        perror("Erreur de lecture depuis le client");
+                    }
+
+                    if(resp == 'o' || resp == 'O') 
+                    {
+                            // Informer le client que le jeu vas être télécharger
+                            buffer[0] = 2; // Code du message
+                            snprintf(buffer + 1, sizeof(buffer) - 1, "\tTéléchargement rapide...\n");
+                            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+                            {
+                                perror("Erreur lors de l'écriture au client");
+                                return;
+                            }
+                            // Télécharger le jeu
+                            if (downloadingGame(index, name) != 0) {
+                                return;
+                            } else {
+                                goto execution;
+                            }
+                    } 
+                    else 
+                    {
+                            // Demander au client de choisir autre chose
+                            buffer[0] = 2; // Code du message
+                            snprintf(buffer + 1, sizeof(buffer) - 1, "\tDans ce cas, choisissez autre chose.\n");
+                            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+                            {
+                                perror("Erreur lors de l'écriture au client");
+                                return;
+                            }
+                    }
+                    free(name);
+                    free(url);
+                    goto prompt;
                 }
 
             }
