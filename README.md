@@ -12,7 +12,7 @@
 - Le client impose une exécution des opérations **en parallèle** :
 	- Limiter la consommation de mémoire ;
 	- Réduire au maximum les temps d'exécution.
-- Pour cette version 1.1, le serveur doit pouvoir lancer des opérations non bloquantes (flag == 0) en parallèle mais aussi être capable d’attendre la fin d’une opération bloquante (flag == 1).
+- Pour cette version 1.1, le serveur doit pouvoir lancer des opérations non bloquantes (flag == 1) en parallèle mais aussi être capable d’attendre la fin d’une opération bloquante (flag == 0).
 
 ### Solution
 
@@ -27,7 +27,7 @@
 Cette version présente les modifications suivantes par rapport à la version de base :
 
 - Dans `server.c` :
-	- À l'initialisation d'une requête d'opération (fonction `initRequest(int code, OpRequest* request)`), un flag est attribué à la requête, afin de distinguer les opérations non bloquantes (i.e. les exécutions de jeu) des opérations bloquantes ;
+	- À l'initialisation d'une requête d'opération (fonction `initRequest(int code, OpRequest* request)`), un flag est attribué à la requête, afin de distinguer les opérations bloquantes (i.e. les exécutions de jeu) des opérations non bloquantes ;
 	- La duplication de processus par `fork()` est réalisée au sein de la fonction `executeRequest (OpRequest op)`, appelée par chaque point du menu. Le flag 0/1 permet alors de poser la condition du fork. Le père et le fils affichent des notifications permettant de les identifier et de suivre leur déroulement. Le père attend la fin du fils avec `waitpid()` ;
 	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est désactivé, seul l'affichage immédiat du résultat de la dernière partie fonctionne ;
 - Dans `init.c` :
