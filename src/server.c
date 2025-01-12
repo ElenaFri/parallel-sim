@@ -1,6 +1,5 @@
 #include "init.h"
 #include "server.h"
-#include "serverAnswer.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,10 +9,8 @@
 #include <pthread.h>
 #include <unistd.h>  // pour close
 
-#define NBCLIENT 20 // Nombre de connexions autorisées
 
-
-
+int server_socket;
 int clientConnected = 0;
 client clients[NBCLIENT];
 int gamesDownloaded = 0;
@@ -98,26 +95,19 @@ void *handle_client(void *client_socket)
     int sock = *(int *)client_socket;
     close(sock);
 
-    
-    char buffer[BUFFER_SIZE];
+    clientConnected++;
+    char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
     ssize_t bytes_read;
 
     printf("Client connecté sur le socket %d\n", sock);
 
 
-    clientConnected++;
-    serverAnswer answer;
-    answer.code = 0;
-
-    buffer[bytes_read] = '\0';
-        printf("Reçu du client %d: %s", sock, buffer);
-        
-        // Répondre au client
-        if (send(sock, buffer, bytes_read, 0) < 0) {
-            perror("Erreur lors de l'écriture au client");
-            break;
-        }
-
+    // Lire le pseudo envoyer par le client
+    if ((bytes_read = recv(sock, buffer, BUFFER_SIZE, 0)) > 0)
+    {
+        snprintf(clients[clientConnected-1].pseudo, sizeof(clients[clientConnected-1].pseudo), "%.*s", (int)sizeof(clients[clientConnected-1].pseudo) - 1, buffer);
+        printf("Reçu du client %d le pseudo: %s", sock, buffer);
+    }
 
 
 

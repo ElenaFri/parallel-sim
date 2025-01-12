@@ -24,7 +24,7 @@ SRC_CLIENT = $(SRC_DIR)/client.c
 
 # Objets correspondants
 OBJ_GAMES_SIM = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRC_GAMES_SIM))
-OBJ_SERVERS = $(patsubst $(SRC_DIR)/servers/%.c, $(OBJ_SERVERS_DIR)/%.o, $(SRC_SERVERS))
+OBJ_SERVERS = $(patsubst $(SRC_DIR)/servers/*.c, $(OBJ_SERVERS_DIR)/%.o, $(SRC_SERVERS))
 OBJ_CLIENT = $(OBJ_DIR)/client.o
 COMMON_OBJ = $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
 
@@ -41,15 +41,15 @@ create_directories:
 	mkdir -p $(OBJ_DIR) $(OBJ_SERVERS_DIR)
 
 # Cible pour compiler les fichiers objets de l'application principale
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(INC_DIR)/serverAnswer.h
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 # Cible pour compiler le binaire principal
-$(EXEC_GAMES_SIM): $(OBJ_GAMES_SIM) $(INC_DIR)/serverAnswer.h
+$(EXEC_GAMES_SIM): $(OBJ_GAMES_SIM)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INC_DIR)
 
 # Cible pour compiler le binaire client
-$(EXEC_CLIENT_SIM): $(OBJ_CLIENT) $(INC_DIR)/serverAnswer.h
+$(EXEC_CLIENT_SIM): $(OBJ_CLIENT)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INC_DIR)
 
 # Règle pour compiler les serveurs dédiés

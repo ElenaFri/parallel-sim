@@ -9,9 +9,10 @@
 #include "game.h"
 
 #define NUM_SERVERS 6
+#define NBCLIENT 20 // Nombre de connexions autorisées
+#define BUFFER_SIZE 1024 // Taille des réponses socket
 
-extern client clients[NBCLIENT];
-extern int server_socket
+extern int server_socket;
 extern int gamesDownloaded;
 extern int pipeFds[NUM_SERVERS][2];
 extern pid_t serverPids[NUM_SERVERS];
@@ -32,6 +33,8 @@ typedef struct
 	Status gameStatuses[GAMES_NB]; // Statut de chaque jeu du client
 } client;
 
+
+extern client clients[NBCLIENT];
 
 /* Fonctions */
 // Menu des opérations
