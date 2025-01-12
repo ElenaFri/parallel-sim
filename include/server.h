@@ -18,6 +18,7 @@ extern pid_t serverPids[NUM_SERVERS];
 
 /* Structures */
 typedef struct {
+	int index_client; // index du client qui execute la requete
 	int code; // Code de l'opération : 1-recherche, 2-liste, 3-ajout,
 					// 4-suppression, 5-simulation solo, 6-simulation combat
 	char name[25];

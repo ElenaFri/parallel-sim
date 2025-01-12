@@ -94,7 +94,7 @@ void *handle_client(void *client_socket)
 {
     // Stockage des infos du nouveau client
     clientConnected++;
-    int index = clientConnected
+    int index = clientConnected-1
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
     printf("Client connecté sur le socket %d\n", sock);
@@ -125,7 +125,7 @@ void *handle_client(void *client_socket)
     if (bytes_read > 0) 
     {
         buffer[bytes_read] = '\0'; // Assurer une chaîne terminée
-        snprintf(globMem.clients[index - 1].pseudo, sizeof(globMem.clients[index - 1].pseudo), "%s", buffer);
+        snprintf(globMem.clients[index].pseudo, sizeof(globMem.clients[index].pseudo), "%s", buffer);
         printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
     }
     else if (bytes_read == 0) 
@@ -185,7 +185,7 @@ void *handle_client(void *client_socket)
         char* name = malloc(25 * sizeof(char));
         char* url = calloc(200, sizeof(char));
         OpRequest request;
-        initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
+        initRequest(code, &request, index); // Dans tous les cas, il faut passer le code de l'opération
 
         // Vérifications
         if (!(code >=0 && code <=7)) 
@@ -439,13 +439,15 @@ void launchServers() {
 
 
 // Initialise la requête avec le code, les autres champs restant vierges
-void initRequest(int code, OpRequest* request) {
+void initRequest(int code, OpRequest* request, int index_client) 
+{
     if (code < 1 || code > 6) 
     { 
         // vérifier la validité du code
         fprintf(stderr, "Code d'opération non valide: %d\n", code);
         return;
     }
+    request->index_client = index_client; 
     request->code = code;
     request->name[0] = '\0';
     request->url[0] = '\0';
@@ -493,6 +495,7 @@ const char* getViewMenu()
 }
 
 // Menu des opérations
+/*
 void menu() 
 {
     int code;
@@ -597,6 +600,8 @@ void menu()
         }
 	}
 }
+*/
+
 
 // Journalisation des temps d'exécution (en format CSV)
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
@@ -626,6 +631,7 @@ void logExecutionTime(int operationCode, const char *gameName, double timeTaken)
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = op.code-1;
+    int index_client = op.index_client;
 
     if (index < 0 || index >= NUM_SERVERS) {
         fprintf(stderr, "Code d'opération inconnu : %d\n", op.code);
@@ -638,8 +644,8 @@ int executeRequest(OpRequest op) {
     
     start_time = clock();
 
-    // Écrire la requête dans le pipe correspondant
-    ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
+    // Écrire la requête dans le pipe correspondant au bon client et au bon serveur dédié
+    ssize_t res = write(globMem.clients[index_client].pipeFds[index][1], &op, sizeof(OpRequest));
     if (res != sizeof(OpRequest)) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
