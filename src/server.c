@@ -9,9 +9,9 @@ void initRequest(int code, OpRequest* request) {
 	request->name[0] = '\0';
 	request->url[0] = '\0';
 	if (code == 5 || code == 6) {
-		request->flag = 0;
+		request->flag = 0; // opération bloquante
 	} else {
-		request->flag = 1;
+		request->flag = 1; // opération non-bloquante
 	}
 }
 
@@ -163,7 +163,7 @@ int executeRequest (OpRequest op) {
 	clock_t start_time, end_time;
     double time_taken;
 	
-	if (op.flag == 0) { // Opération non bloquante
+	if (op.flag == 0) { // Opération bloquante
 		int pid = fork();
         if (pid < 0) {
            perror("Fork failed");
@@ -197,7 +197,7 @@ int executeRequest (OpRequest op) {
 			int status;
 			waitpid(pid, &status, 0);
         }
-	} else { // Opération bloquante
+	} else { // Opération non bloquante
 		if (globMem->gameStatuses[index] == OP_PENDING) {
 			start_time = clock();
 			switch (op.code) {
