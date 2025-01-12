@@ -14,34 +14,47 @@ char server[256];
 char port[16];
 char pseudo[25]; // Taille maximale définie pour le pseudo
 
-
 // Fonction de message d'erreur avec fermeture du programme
 void error(const char* msg) {
     perror(msg);
     exit(EXIT_FAILURE);
 }
 
-
 // Se charge de gérer la communication avec le serveur dans une boucle infinie
 void communicate_with_server()
 {
     char buffer[BUFFER_SIZE];
 
-    // Envoi du pseudo au serveur
-    snprintf(buffer, BUFFER_SIZE, "%s", pseudo);
-    if (send(socket_fd, buffer, strlen(buffer), 0) < 0) 
+    // Attendre la confirmation du serveur
+    int bytes_received = recv(socket_fd, buffer, BUFFER_SIZE - 1, 0);
+    if (bytes_received > 0) 
     {
-        error("Erreur lors de l'envoi du pseudo");
+        buffer[bytes_received] = '\0';
+        printf("Confirmation reçue : %s\n", buffer);
+
+        // Envoyer le pseudo
+        if (send(socket_fd, pseudo, strlen(pseudo), 0) < 0) 
+        {
+            perror("Erreur lors de l'envoi du pseudo");
+        }
+        else 
+        {
+            printf("Pseudo envoyé au serveur\n");
+        }
     }
-    else
+    else if (bytes_received == 0) 
     {
-        printf("Pseudo %s envoyer au serveur", pseudo);
+        printf("Le serveur a fermé la connexion.\n");
+    }
+    else 
+    {
+        perror("Erreur lors de la réception de la confirmation");
     }
 
     // Boucle principale de communication avec le serveur
     while (1) 
     {
-        // Lire la réponse du serveur
+        // Attendre un message du serveur
         int bytes_received = recv(socket_fd, buffer, BUFFER_SIZE - 1, 0);
         if (bytes_received < 0)
         {
@@ -56,9 +69,28 @@ void communicate_with_server()
         // Afficher la réponse
         buffer[bytes_received] = '\0';  // Terminer la chaîne reçue
         printf("Serveur: %s\n", buffer);
+
+        // Si le premier octet du message est 1, c'est qu'une réponse est attendue
+        if (buffer[0] == 1)
+        {
+            printf("Veuillez entrer votre réponse : ");
+            fgets(buffer, BUFFER_SIZE, stdin);
+
+            // Supprimer le caractère de nouvelle ligne (\n) de fgets
+            buffer[strcspn(buffer, "\n")] = '\0';
+
+            // Envoyer la réponse au serveur
+            if (send(socket_fd, buffer, strlen(buffer), 0) < 0)
+            {
+                perror("Erreur lors de l'envoi de la réponse");
+            }
+            else
+            {
+                printf("Réponse envoyée au serveur\n");
+            }
+        }
     }
 }
-
 
 // Client de la V3.0
 int main(int argc, char* argv[]) {
@@ -67,8 +99,8 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    // Lecture des parametres d'entrées
-    // Addresse serveur
+    // Lecture des paramètres d'entrée
+    // Adresse serveur
     strncpy(server, argv[1], sizeof(server) - 1);
     server[sizeof(server) - 1] = '\0';
     // Port
@@ -78,42 +110,42 @@ int main(int argc, char* argv[]) {
     strncpy(pseudo, argv[3], sizeof(pseudo) - 1); // Copie sécurisée
     pseudo[sizeof(pseudo) - 1] = '\0'; // Ajout du terminateur
 
-    printf("Ouverture d'une connection sur le serveur %s avec le port %s et le pseudo %s\n", server, port, pseudo);
+    printf("Ouverture d'une connexion sur le serveur %s avec le port %s et le pseudo %s\n", server, port, pseudo);
 
     int status;
-    struct addrinfo hints;  // filtre les infos de l'adresse serveur
-    struct addrinfo* servinfo;  // pointe sur les infos de l'adresse serveur
+    struct addrinfo hints;  // Filtre les infos de l'adresse serveur
+    struct addrinfo* servinfo;  // Pointe sur les infos de l'adresse serveur
 
-    memset(&hints, 0, sizeof hints);  // voir si la struct est vide
+    memset(&hints, 0, sizeof hints);  // Vérifier si la struct est vide
     hints.ai_family = AF_INET;        // IPv4
     hints.ai_socktype = SOCK_STREAM;  // TCP
 
-    // info du serveur
+    // Info du serveur
     status = getaddrinfo(server, port, &hints, &servinfo);
     if (status != 0)
     {
         fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(status));
         return 1;
     }
-    printf("client: info récupérées\n");
+    printf("Client: infos récupérées\n");
 
-    // création du socket
+    // Création du socket
     socket_fd = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
     if (socket_fd == -1) {
         perror("socket");
         return -1;
     }
-    printf("client: socket créé\n");
+    printf("Client: socket créé\n");
 
-    // connection au serveur
+    // Connexion au serveur
     if (connect(socket_fd, servinfo->ai_addr, servinfo->ai_addrlen) == -1)
     {
-        perror("Connection failed");
+        perror("Connexion échouée");
         close(socket_fd);
         return -1;
     }
     freeaddrinfo(servinfo);
-    printf("Connexion réussie au serveur %s:%d en tant que %s\n", server, port, pseudo);
+    printf("Connexion réussie au serveur %s:%s en tant que %s\n", server, port, pseudo);
 
     // Lancer la communication avec le serveur
     communicate_with_server();

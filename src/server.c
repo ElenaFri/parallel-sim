@@ -73,7 +73,8 @@ int create_socket(int port)
 
         // Créer un thread pour gérer le client
         pthread_t client_thread;
-        if (pthread_create(&client_thread, NULL, handle_client, (void *)&client_socket) != 0) 
+        int sock = client_socket;
+        if (pthread_create(&client_thread, NULL, handle_client, (void *)&sock) != 0) 
         {
 
             perror("Erreur lors de la création du thread");
@@ -93,23 +94,42 @@ void *handle_client(void *client_socket)
 {
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
+    printf("Client connecté sur le socket %d\n", sock);
+
 
     clientConnected++;
     char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
     ssize_t bytes_read;
 
-    printf("Client connecté sur le socket %d\n", sock);
 
 
-    // Lire le pseudo envoyer par le client
-    if ((bytes_read = recv(sock, buffer, BUFFER_SIZE, 0)) > 0)
+    // Envoyer un message de confirmation
+    strncpy(buffer, "***Confirmation***", sizeof(buffer) - 1);
+    buffer[sizeof(buffer) - 1] = '\0'; // Assurer une chaîne terminée
+
+    if (send(sock, buffer, strlen(buffer), 0) < 0) 
     {
-        snprintf(clients[clientConnected-1].pseudo, sizeof(clients[clientConnected-1].pseudo), "%.*s", (int)sizeof(clients[clientConnected-1].pseudo) - 1, buffer);
-        printf("Reçu du client %d le pseudo: %s", sock, buffer);
+        perror("Erreur lors de l'écriture au client");
+        return;
     }
-    else
+    printf("Message de confirmation envoyé\n");
+
+
+    // Attendre le pseudo envoyé par le client
+    bytes_read = recv(sock, buffer, BUFFER_SIZE - 1, 0); // BUFFER_SIZE - 1 pour laisser de la place pour '\0'
+    if (bytes_read > 0) 
     {
-        printf("Erreur de la reception du pseudo du client %d", sock);
+        buffer[bytes_read] = '\0'; // Assurer une chaîne terminée
+        snprintf(clients[clientConnected - 1].pseudo, sizeof(clients[clientConnected - 1].pseudo), "%s", buffer);
+        printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
+    }
+    else if (bytes_read == 0) 
+    {
+        printf("Le client %d a fermé la connexion.\n", sock);
+    }
+    else 
+    {
+        perror("Erreur lors de la réception du pseudo");
     }
 
 
@@ -118,30 +138,34 @@ void *handle_client(void *client_socket)
     while (1) 
     {
         // Réservez le premier char pour le type de réponse
-        buffer[0] = 0;
+        buffer[0] = 1;
 
         // Copiez le menu dans le reste du buffer à partir de l'index 1
         strncpy(buffer + 1, getViewMenu(), sizeof(buffer) - 2);
         buffer[sizeof(buffer) - 1] = '\0';
         printf("Envoyer au client %d: %s", sock, buffer);
-        
+
         // Envoyer le menu au client
         if (send(sock, buffer, bytes_read, 0) < 0) {
             perror("Erreur lors de l'écriture au client");
             break;
         }
 
+        // Lire la réponse du client
         if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
         {
                 buffer[bytes_read] = '\0';
                 printf("Reçu du client %d: %s", sock, buffer);
         }
-    }
+        else if (bytes_read == 0) 
+        {
+            printf("Client déconnecté sur le socket %d\n", sock);
+        }   
+        else if (bytes_read < 0) 
+        {
+            perror("Erreur de lecture depuis le client");
+        }
 
-    if (bytes_read == 0) {
-        printf("Client déconnecté sur le socket %d\n", sock);
-    } else if (bytes_read < 0) {
-        perror("Erreur de lecture depuis le client");
     }
 
     close(sock);
