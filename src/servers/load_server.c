@@ -9,7 +9,8 @@
 #include "init.h"
 
 // Ajoute le jeu dans la base de données, en le téléchargeant depuis l'adresse en paramètre
-int main() {
+int main() 
+{
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {

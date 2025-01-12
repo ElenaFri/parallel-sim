@@ -58,6 +58,7 @@ void launchServers();
 // Utilitaires
 int getGameIndex(char* name);
 void viewMenu();
+const char* getViewMenu(); 
 void printDownloadProgress();
 int downloadingGame(int index, char* newGame);
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken);

@@ -21,7 +21,6 @@ pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
 
 
-
 //Créer un socket server qui accepte les connexions des clients
 int create_socket(int port) 
 {
@@ -62,7 +61,8 @@ int create_socket(int port)
     {
         // Accepte une connexion quand on en recoit
         client_socket = accept(server_socket, (struct sockaddr *)&client_addr, &client_addr_size);
-        if (client_socket == -1) {
+        if (client_socket == -1) 
+        {
             perror("Erreur lors de l'acceptation de la connexion");
             continue;
         }
@@ -93,7 +93,6 @@ void *handle_client(void *client_socket)
 {
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
-    close(sock);
 
     clientConnected++;
     char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
@@ -108,19 +107,34 @@ void *handle_client(void *client_socket)
         snprintf(clients[clientConnected-1].pseudo, sizeof(clients[clientConnected-1].pseudo), "%.*s", (int)sizeof(clients[clientConnected-1].pseudo) - 1, buffer);
         printf("Reçu du client %d le pseudo: %s", sock, buffer);
     }
+    else
+    {
+        printf("Erreur de la reception du pseudo du client %d", sock);
+    }
 
 
 
     // Communique avec le client jusqu'à ce qu'il se déconnecte
-    while ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0) 
+    while (1) 
     {
-        buffer[bytes_read] = '\0';
-        printf("Reçu du client %d: %s", sock, buffer);
+        // Réservez le premier char pour le type de réponse
+        buffer[0] = 0;
+
+        // Copiez le menu dans le reste du buffer à partir de l'index 1
+        strncpy(buffer + 1, getViewMenu(), sizeof(buffer) - 2);
+        buffer[sizeof(buffer) - 1] = '\0';
+        printf("Envoyer au client %d: %s", sock, buffer);
         
-        // Répondre au client
+        // Envoyer le menu au client
         if (send(sock, buffer, bytes_read, 0) < 0) {
             perror("Erreur lors de l'écriture au client");
             break;
+        }
+
+        if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+        {
+                buffer[bytes_read] = '\0';
+                printf("Reçu du client %d: %s", sock, buffer);
         }
     }
 
@@ -133,6 +147,7 @@ void *handle_client(void *client_socket)
     close(sock);
     pthread_exit(NULL);
 }
+
 
 
 
@@ -217,6 +232,22 @@ void viewMenu()
     printf("5 - Lancer un jeu en solo\n");
     printf("6 - Lancer un jeu en mode combat\n");
     printf("7 - Quitter\n\t");
+}
+
+// Renvoie les lignes du menu sous forme de chaîne de caractères
+const char* getViewMenu() 
+{
+    static char menu[256]; // Utilisation d'une variable statique pour conserver les données après le retour
+    snprintf(menu, sizeof(menu),
+        "\n1 - Rechercher un jeu\n"
+        "2 - Afficher tous les jeux disponibles\n"
+        "3 - Télécharger un nouveau jeu\n"
+        "4 - Effacer un jeu téléchargé\n"
+        "5 - Lancer un jeu en solo\n"
+        "6 - Lancer un jeu en mode combat\n"
+        "7 - Quitter\n\t"
+    );
+    return menu;
 }
 
 // Menu des opérations
@@ -413,6 +444,7 @@ void printDownloadProgress() {
 		printf("]\n");
 }
 
+
 // Simule le téléchargement d'un jeu et son enregistrement en tant que téléchargé, à partir de
 // son index
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
@@ -424,7 +456,8 @@ int downloadingGame(int index, char* newGame) {
 				// ..modifier le statut du jeu téléchargé
 				globMem->gameStatuses[index] = OP_READY;
         // ..remplir code avec '*' selon la taille en Mo
-        for (int j = 0; j < sizeInInt; j++) {
+        for (int j = 0; j < sizeInInt; j++) 
+        {
             globMem->games[index].code[j] = '*';
         }
         globMem->games[index].code[sizeInInt] = '\0';
