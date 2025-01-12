@@ -49,7 +49,8 @@ int main() {
 			// Afficher le tableau
 			for (int i = 0; i < GAMES_NB; i++) {
 				// Compter les jeux téléchargés
-				if (globMem->games[i].code != NULL) {
+				if (globMem->games[i].code != NULL) 
+				{
 					gamesDownloaded++;
 				}
 

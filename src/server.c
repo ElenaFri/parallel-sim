@@ -1,5 +1,6 @@
 #include "init.h"
 #include "server.h"
+#include "serverAnswer.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,13 +10,18 @@
 #include <pthread.h>
 #include <unistd.h>  // pour close
 
+#define NBCLIENT 20 // Nombre de connexions autorisées
+
+
+
+int clientConnected = 0;
+client clients[NBCLIENT];
 int gamesDownloaded = 0;
 int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 
 
-#define BACKLOG 20 // Nombre de connexions en file d'attente autorisées
-#define BUFFER_SIZE 1024
+
 
 
 
@@ -46,7 +52,7 @@ int create_socket(int port)
     }
 
     // Mettre le socket en mode écoute
-    if (listen(server_socket, BACKLOG) == -1) {
+    if (listen(server_socket, NBCLIENT) == -1) {
         perror("Erreur lors de la mise en écoute (listen)");
         close(server_socket);
         exit(EXIT_FAILURE);
@@ -92,10 +98,28 @@ void *handle_client(void *client_socket)
     int sock = *(int *)client_socket;
     close(sock);
 
+    
     char buffer[BUFFER_SIZE];
     ssize_t bytes_read;
 
     printf("Client connecté sur le socket %d\n", sock);
+
+
+    clientConnected++;
+    serverAnswer answer;
+    answer.code = 0;
+
+    buffer[bytes_read] = '\0';
+        printf("Reçu du client %d: %s", sock, buffer);
+        
+        // Répondre au client
+        if (send(sock, buffer, bytes_read, 0) < 0) {
+            perror("Erreur lors de l'écriture au client");
+            break;
+        }
+
+
+
 
     // Communique avec le client jusqu'à ce qu'il se déconnecte
     while ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0) 
