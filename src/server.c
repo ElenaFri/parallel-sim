@@ -169,7 +169,7 @@ int executeRequest(OpRequest op) {
     snprintf(shmid_str, sizeof(shmid_str), "%d", shmid);
     setenv("SHM_ID", shmid_str, 1); // Créer une variable d'environnement pour l'ID de mémoire partagée
 
-    if (op.flag == 0) { // Opération non-bloquante
+    if (op.flag == 0) { // Opération bloquante
         int pid = fork();
         if (pid < 0) {
             perror("Fork failed");
@@ -216,7 +216,7 @@ int executeRequest(OpRequest op) {
                 globMem->gameStatuses[index] = OP_FAILED;
             }
         }
-    } else { // Opération bloquante       
+    } else { // Opération non bloquante       
         const char *command = NULL;
         char commandStr[256];
 
