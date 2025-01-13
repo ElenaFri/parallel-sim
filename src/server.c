@@ -100,9 +100,6 @@ void *handle_client(void *client_socket)
     printf("Client connecté sur le socket %d\n", sock);
     globMem->clients[index].sock = sock; 
 
-    // Initialiser les pipes pour ce client
-    initializePipesForClient(index);
-
     // Initialisation des codes et des statuts du client
     memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code)); // Initialise les codes à NULL
     for (int i = 0; i < GAMES_NB; i++) {
@@ -397,7 +394,6 @@ void initializePipesForClient(int client_index) {
             exit(EXIT_FAILURE); // Sortir en cas d'erreur
         }
     }
-    printf("Pipe de communication créé pour le client\n");
 }
 
 
@@ -433,7 +429,7 @@ int sendToMainServer(client *clt, const char *message, int numServer)
         printf("Aucune réponse du client.\n");
         return -1;
     }
-
+    fflush(stdout);
     return 0;
 }
 
@@ -453,6 +449,14 @@ void launchServers() {
         "./play_solo_server",
         "./play_combat_server"
     };
+
+    // Initialiser les pipes spécifique à chaque client pour la communication avec les serveur dédiés
+    for (int i = 0; i < NBCLIENT;i++)
+    {
+        // Initialiser les pipes pour le client
+        initializePipesForClient(i);
+    }
+
 
     for (int i = 0; i < NUM_SERVERS; i++) 
     {
@@ -556,113 +560,6 @@ const char* getViewMenu()
     return menu;
 }
 
-// Menu des opérations
-/*
-void menu() 
-{
-    int code;
-    char codeStr[2]; // pour un chiffre de 1 à 7 + '\0'
-    viewMenu();
-    
-    prompt:
-	while(1) 
-    {
-		// Lecture du code comme une chaîne, assurer de ne pas dépasser la taille de codeStr
-		scanf("%1s", codeStr); // déconseillé mais...
-		//if (fgets(codeStr, sizeof(codeStr), stdin) == NULL) {
-		//	continue;
-		//}
-		code = atoi(codeStr);
-
-		// Si on décide de quitter
-		if (code == 7)
-        {
-			 end();
-			 return;
-		}
-
-		// Initialisation de la demande
-		char* name = malloc(25 * sizeof(char));
-		char* url = calloc(200, sizeof(char));
-		OpRequest request;
-		initRequest(code, &request); // Dans tous les cas, il faut passer le code de l'opération
-
-		// Vérifications
-		if (!(code >=0 && code <=7)) 
-        {
-				printf("\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
-				free(name);
-				free(url);
-		} 
-        else if (code == 3)
-        {
-				fetch_url:
-				printf("\n\tVeuillez saisir le lien de téléchargement :\n=> ");
-				char url [256];
-				scanf("%s", url);
-				// Vérifier l'URL (a minima dans cette version)
-				if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) 
-                {
-						char c;
-						printf("\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
-						while (getchar() != '\n'); // consomme jusqu'à la fin de la ligne
-						scanf("%c", &c);
-						if(c == 'm' || c == 'M') 
-                        {
-								goto prompt;
-						} else {
-								goto fetch_url;
-						}
-				} 
-                else 
-                {
-						strncpy(request.url, url, sizeof(request.url) - 1);
-						request.url[sizeof(request.url) - 1] = '\0';
-				}
-        } 
-        else if (code == 1 || code == 4 || code == 5 || code == 6) 
-        { 
-            // Pour la plupart des actions, on a besoin du nom du jeu
-            printf("\n\tVeuillez saisir le nom du jeu :\n=> ");
-            scanf("%s", name);
-            snprintf(request.name, sizeof(request.name), "%s", name);
-
-            if (code == 5 || code == 6) { // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-                int index = getGameIndex(name);
-                if (globMem->games[index].code == NULL) {
-                printf("\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n", name);
-                printf("\tVoulez-vous le télécharger ? o/n\n=> ");
-                char resp;
-                scanf(" %c", &resp);
-                printf("\tTéléchargement rapide...\n");
-                if(resp == 'o' || resp == 'O') {
-                        if (downloadingGame(index, name) != 0) {
-                            return;
-                        } else {
-                            goto execution;
-                        }
-                } else {
-                        printf("\tDans ce cas, choisissez autre chose.\n");
-                }
-                free(name);
-                free(url);
-                goto prompt;
-                }
-
-            }
-        }
-        // Exécution
-        execution:
-        free(name);
-        free(url);
-        code = 0;
-        if(executeRequest(request) == 0) 
-        {
-            goto prompt;
-        }
-	}
-}
-*/
 
 
 // Journalisation des temps d'exécution (en format CSV)
@@ -810,7 +707,8 @@ void end() {
 
 
 // Simule la barre de chargement
-void printDownloadProgress() {
+void printDownloadProgress() 
+{
 		int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges
 		int steps = 50; // pas à afficher pour la barre
 		int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
@@ -822,6 +720,7 @@ void printDownloadProgress() {
 			usleep(durationStep); // usleep() permet une temporisation plus précise
 		}
 		printf("]\n");
+        fflush(stdout);
 }
 
 
@@ -853,4 +752,5 @@ int downloadingGame(int index, char* newGame, int client_index) {
         printf("Erreur : problème d'allocation");
         return -1;
     }
+    fflush(stdout);
 }
