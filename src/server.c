@@ -402,6 +402,40 @@ void initializePipesForClient(client* newClient) {
 
 
 
+// Fonction pour envoyer un message depuis un serveur dédié au serveur principale afin qu'il puisse le relayer au bon client
+int sendToMainServer(client *clt, const char *message, int numServer) 
+{
+    // Écrire dans le pipe de l'écriture du client
+    if (write(clt->pipeFds[numServer][1], message, strlen(message) + 1) == -1) 
+    {
+        perror("Erreur lors de l'écriture dans le pipe du client");
+        return -1;
+    }
+    
+    // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
+    if (strcmp(message, "fin") == 0) 
+    {
+        return 0;
+    }
+
+    // Sinon attendre la réponse dans le pipe de lecture du client afin de s'assurer que le serveur principal a reçu le message
+    char response[1];
+    int bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
+    if (bytesRead == -1) 
+    {
+        perror("Erreur lors de la lecture dans le pipe du client");
+        return -1;
+    } 
+    else if (bytesRead == 0) 
+    {
+        printf("Aucune réponse du client.\n");
+        return -1;
+    }
+
+    return 0;
+}
+
+
 // Lance les serveurs au début de la session
 void launchServers() {
     char shmid_str[10];
@@ -675,6 +709,69 @@ int executeRequest(OpRequest op) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
     }
+
+
+
+    // Lire les message du serveur dédié dans le pipe du client correspondant en boucle
+    char buffer[BUFFER_SIZE]; 
+    ssize_t bytesRead;
+    while (1) 
+    {
+        bytesRead = read(pipeFds[index_client][0], buffer, sizeof(buffer) - 1);
+        if (bytesRead < 0) {
+            perror("Erreur lors de la lecture dans le pipe");
+            return -1;
+        }
+
+        buffer[bytesRead] = '\0';
+
+        // Vérifier si le message est "fin"
+        if (strcmp(buffer, "fin") == 0) 
+        {
+            break; // Si oui sortir de la boucle
+        }
+        // Sinon si le message est "entrer"
+        else if (strcmp(buffer, "entrer") == 0) 
+        {
+            // On demande au client de taper entrer
+            buffer[0] = 1; // Code du message (réponse attendu)
+            snprintf(buffer + 1, sizeof(buffer) - 1, "Appuyez sur 'Entrée' pour connaître le résultat.");
+            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+            {
+                perror("Erreur lors de l'écriture au client");
+                return;
+            }
+
+            // Attendre que le client réagissent et tape entrer
+            if ((bytes_read = recv(sock, url, sizeof(url) - 1, 0)) > 0)
+            {
+                    buffer[bytes_read] = '\0';
+            }  
+            else if (bytes_read < 0) 
+            {
+                perror("Erreur de lecture depuis le client");
+            }
+        }
+        else
+        {
+            // Sinon on envoie simplement le message au client
+            buffer[0] = 2; // Code du message (pas de réponse attendu)
+            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+            {
+                perror("Erreur lors de l'écriture au client");
+                return;
+            }
+        }
+
+        // Ensuite répondre par "o" au serveur dédié pour lui dire de continuer l'opération
+        ssize_t bytesWritten = write(pipeFds[index_client][1], "o", 1);
+        if (bytesWritten != 1) {
+            perror("Erreur lors de l'écriture dans le pipe du client");
+            return -1;
+        }
+    }
+
+    // Après que le message de fin de l'opération est été recu
     end_time = clock();
     
     // Calculer le temps d'exécution et loguer
@@ -683,6 +780,11 @@ int executeRequest(OpRequest op) {
 
     return 0;
 }
+
+
+
+
+
 
 // Arrête les serveurs spécialisés
 void stopServers() {

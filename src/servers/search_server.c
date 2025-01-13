@@ -15,31 +15,66 @@ typedef struct {
     OpRequest request; // Copie de la requête
 } ThreadData;
 
+
+
+
+
 // Fonction pour gérer une requête dans un thread
 void *handleRequest(void *arg) {
     ThreadData *data = (ThreadData *)arg;
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
 
+    // Construction du message à envoyer au client
+    char message[512];  // Taille suffisante pour contenir le message combiné
+    memset(message, 0, sizeof(message)); // Initialiser à 0
+
     if (request.code == 1) { // Rechercher le jeu
-        printf("\n\t[Serveur de recherche traite la demande pour %s.]\n", request.name);
+        // Créer le message combiné
+        snprintf(message, sizeof(message),
+                 "\n\t[Serveur de recherche traite la demande pour %s.]\n", request.name);
+        
         int index = getGameIndex(request.name);
 
         if (index == -1) {
-            printf("\n\tDésolé, %s n'est pas dans notre base de données.\n", request.name);
+            // Ajouter à la chaîne si le jeu n'est pas trouvé
+            strncat(message, "\n\tDésolé, ", sizeof(message) - strlen(message) - 1);
+            strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+            strncat(message, " n'est pas dans notre base de données.\n", sizeof(message) - strlen(message) - 1);
         } else {
-            printf("\n\t%s est disponible pour téléchargement.\n", request.name);
-            printf("\tTéléchargement rapide...\n");
-            if (downloadingGame(index, request.name, request.index_client) != 0) 
-            {
-                printf("Erreur de téléchargement de %s.\n", request.name);
+            // Ajouter à la chaîne si le jeu est trouvé
+            strncat(message, "\n\t", sizeof(message) - strlen(message) - 1);
+            strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+            strncat(message, " est disponible pour téléchargement.\n", sizeof(message) - strlen(message) - 1);
+            strncat(message, "\tTéléchargement rapide...\n", sizeof(message) - strlen(message) - 1);
+
+            if (downloadingGame(index, request.name, request.index_client) != 0) {
+                strncat(message, "Erreur de téléchargement de ", sizeof(message) - strlen(message) - 1);
+                strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+                strncat(message, ".\n", sizeof(message) - strlen(message) - 1);
             }
         }
 
-        printf("\n\t[Serveur de recherche a terminé la requête pour %s.]\n", request.name);
+        // Ajouter la fin de la requête
+        strncat(message, "\n\t[Serveur de recherche a terminé la requête pour ", sizeof(message) - strlen(message) - 1);
+        strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+        strncat(message, ".]\n", sizeof(message) - strlen(message) - 1);
+        
+        // Envoyer le message complet au client
+        if (sendToMainServer(&globMem->clients[request.index_client], message, 1) != 0) {
+            printf("Erreur lors de l'envoi du message au client.\n");
+        }
     }
+
+    // Envoyer "fin" après avoir terminé le traitement de la requête
+    if (sendToMainServer(&globMem->clients[request.index_client], "fin", 1) != 0) {
+        printf("Erreur lors de l'envoi de la commande 'fin' au client.\n");
+    }
+
     return NULL;
 }
+
+
 
 
 
