@@ -98,7 +98,7 @@ void *handle_client(void *client_socket)
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
     printf("Client connecté sur le socket %d\n", sock);
-    globMem->clients[index - 1].sock = sock; 
+    globMem->clients[index].sock = sock; 
 
     // Initialiser les pipes pour ce client
     initializePipesForClient(&globMem->clients[index]);
@@ -125,7 +125,6 @@ void *handle_client(void *client_socket)
         return;
     }
     printf("Message de confirmation envoyé\n");
-
 
     // Attendre le pseudo envoyé par le client
     bytes_read = recv(sock, buffer, BUFFER_SIZE - 1, 0); // BUFFER_SIZE - 1 pour laisser de la place pour '\0'
@@ -390,16 +389,15 @@ void *handle_client(void *client_socket)
 
 // Fonction pour initialiser les pipes pour un client
 void initializePipesForClient(client* newClient) {
-    for (int i = 0; i < NUM_SERVERS; i++) {
+    for (int i = 0; i < NUM_SERVERS; i++) 
+    {
         // Créer un pipe pour ce serveur
         if (pipe(newClient->pipeFds[i]) == -1) {
             perror("Erreur lors de la création du pipe");
             exit(EXIT_FAILURE); // Sortir en cas d'erreur
         }
-
-        printf("Pipe créé pour le client (Lecture: %d, Écriture: %d) pour le serveur %d\n", 
-               newClient->pipeFds[i][0], newClient->pipeFds[i][1], i);
     }
+    printf("Pipe de communication créé pour le client %s\n", newClient->pseudo);
 }
 
 
@@ -447,7 +445,6 @@ void launchServers() {
             close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
 
             char *args[] = { (char *)serverCommands[i], NULL };
-            printf("Lancement du serveur: %s\n", serverCommands[i]);
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
             exit(EXIT_FAILURE);
@@ -673,7 +670,7 @@ int executeRequest(OpRequest op) {
     start_time = clock();
 
     // Écrire la requête dans le pipe correspondant au bon client et au bon serveur dédié
-    ssize_t res = write(globMem->clients[index_client].pipeFds[index][1], &op, sizeof(OpRequest));
+    ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
     if (res != sizeof(OpRequest)) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
