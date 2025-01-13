@@ -1,4 +1,4 @@
-6#pragma once
+#pragma once
 
 #include <unistd.h> // pour usleep()
 #include <signal.h>
@@ -16,6 +16,7 @@ extern int server_socket;
 extern int gamesDownloaded;
 extern pid_t serverPids[NUM_SERVERS];
 
+
 /* Structures */
 typedef struct {
 	int index_client; // index du client qui execute la requete
@@ -31,7 +32,7 @@ typedef struct {
 /* Fonctions */
 // Menu des opérations
 void menu();
-void initRequest(int code, OpRequest* request);
+void initRequest(int code, OpRequest* request, int index_client);
 int executeRequest (OpRequest op);
 void end();
 
@@ -52,5 +53,5 @@ int getGameIndex(char* name);
 void viewMenu();
 const char* getViewMenu(); 
 void printDownloadProgress();
-int downloadingGame(int index, char* newGame);
+int downloadingGame(int index, char* newGame, int client_index);
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken);

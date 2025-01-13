@@ -94,19 +94,19 @@ void *handle_client(void *client_socket)
 {
     // Stockage des infos du nouveau client
     clientConnected++;
-    int index = clientConnected-1
+    int index = clientConnected-1;
     // On cast le numéro de socket du nouveau client
     int sock = *(int *)client_socket;
     printf("Client connecté sur le socket %d\n", sock);
-    globMem.clients[index - 1].sock = sock; 
+    globMem->clients[index - 1].sock = sock; 
 
     // Initialiser les pipes pour ce client
-    initializePipesForClient(&globMem.clients[index]);
+    initializePipesForClient(&globMem->clients[index]);
 
     // Initialisation des codes et des statuts du client
-    memset(globMem.clients[index].code, 0, sizeof(globMem.clients[index].code)); // Initialise les codes à NULL
+    memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code)); // Initialise les codes à NULL
     for (int i = 0; i < GAMES_NB; i++) {
-        globMem.clients[index].gameStatuses[i] = OP_UNAVAILABLE; // Initialise les statuts à OP_UNAVAILABLE
+        globMem->clients[index].gameStatuses[i] = OP_UNAVAILABLE; // Initialise les statuts à OP_UNAVAILABLE
     }
 
 
@@ -132,7 +132,7 @@ void *handle_client(void *client_socket)
     if (bytes_read > 0) 
     {
         buffer[bytes_read] = '\0'; // Assurer une chaîne terminée
-        snprintf(globMem.clients[index].pseudo, sizeof(globMem.clients[index].pseudo), "%s", buffer);
+        snprintf(globMem->clients[index].pseudo, sizeof(globMem->clients[index].pseudo), "%s", buffer);
         printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
     }
     else if (bytes_read == 0) 
@@ -309,7 +309,7 @@ void *handle_client(void *client_socket)
             { 
                 // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
                 int index = getGameIndex(name);
-                if (globMem->games[index].code == NULL) 
+                if (globMem->clients[index].code[index] == NULL) 
                 {
                     // Demander au client s'il veut télécharger le jeu
                     buffer[0] = 1; // Code du message
@@ -346,7 +346,7 @@ void *handle_client(void *client_socket)
                                 return;
                             }
                             // Télécharger le jeu
-                            if (downloadingGame(index, name) != 0) {
+                            if (downloadingGame(index, name, index) != 0) {
                                 return;
                             } else {
                                 goto execution;
@@ -675,7 +675,7 @@ int executeRequest(OpRequest op) {
     start_time = clock();
 
     // Écrire la requête dans le pipe correspondant au bon client et au bon serveur dédié
-    ssize_t res = write(globMem.clients[index_client].pipeFds[index][1], &op, sizeof(OpRequest));
+    ssize_t res = write(globMem->clients[index_client].pipeFds[index][1], &op, sizeof(OpRequest));
     if (res != sizeof(OpRequest)) {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
@@ -726,25 +726,29 @@ void printDownloadProgress() {
 // Simule le téléchargement d'un jeu et son enregistrement en tant que téléchargé, à partir de
 // son index
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
-int downloadingGame(int index, char* newGame) {
-	free(globMem->games[index].code); // par précaution
+int downloadingGame(int index, char* newGame, int client_index) {
+	//free(globMem->clients[client_index].code[index]); // par précaution
     int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
-    globMem->games[index].code = malloc(sizeInInt + 1);
-    if (globMem->games[index].code != NULL) { //Si l'allocation a réussi...
-				// ..modifier le statut du jeu téléchargé
-				globMem->gameStatuses[index] = OP_READY;
+    globMem->clients[client_index].code[index] = malloc(sizeInInt + 1);
+    if (globMem->clients[client_index].code[index] != NULL) 
+    { 
+        //Si l'allocation a réussi...
+        // ..modifier le statut du jeu téléchargé
+        globMem->clients[client_index].gameStatuses[index] = OP_READY;
         // ..remplir code avec '*' selon la taille en Mo
-        for (int j = 0; j < sizeInInt; j++) 
+        for (int j = 0; j < sizeInInt; j++)
         {
-            globMem->games[index].code[j] = '*';
+            globMem->clients[client_index].code[index][j] = '*';
         }
-        globMem->games[index].code[sizeInInt] = '\0';
-				// ..afficher la barre de téléchargement
-				printDownloadProgress();
-				printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
-				return 0;
-		} else {
-				printf("Erreur : problème d'allocation");
-				return -1;
-		}
+        globMem->clients[client_index].code[index][sizeInInt] = '\0';
+        // ..afficher la barre de téléchargement
+        printDownloadProgress();
+        printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
+        return 0;
+	} 
+    else 
+    {
+        printf("Erreur : problème d'allocation");
+        return -1;
+    }
 }

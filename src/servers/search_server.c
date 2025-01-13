@@ -32,7 +32,8 @@ void *handleRequest(void *arg) {
         } else {
             printf("\n\t%s est disponible pour téléchargement.\n", request.name);
             printf("\tTéléchargement rapide...\n");
-            if (downloadingGame(index, request.name) != 0) {
+            if (downloadingGame(index, request.name, request.index_client) != 0) 
+            {
                 printf("Erreur de téléchargement de %s.\n", request.name);
             }
         }
