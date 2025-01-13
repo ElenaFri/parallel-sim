@@ -22,18 +22,23 @@ typedef struct {
 void* handleDeleteRequest(void* arg) {
     ThreadData* data = (ThreadData*)arg;
     OpRequest request = data->request;
+    free(data); // Libération de la mémoire allouée pour le thread
 
     // Suppression d'un jeu spécifique
     if (request.code == 4) { // Supprimer un jeu spécifique
-        printf("\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
-        
+        char message[1024];
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 3);
+
         // Temporisation demandée
         sleep(2);
-        
+
         int i = getGameIndex(request.name);
 
         if (globMem->clients[request.index_client].code[i] == NULL) {
-            printf("\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+            snprintf(message, sizeof(message), "\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+            sendToMainServer(&globMem->clients[request.index_client], message, 3);
+            fflush(stdout);
             return NULL;
         }
 
@@ -44,18 +49,21 @@ void* handleDeleteRequest(void* arg) {
         // Mettre à jour le compteur des téléchargements
         gamesDownloaded--;
 
-        printf("\tLe code de %s a été supprimé avec succès.\n", request.name);
-        
-        printf("\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
-        
+        snprintf(message, sizeof(message), "\tLe code de %s a été supprimé avec succès.\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 3);
+
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
+        sendToMainServer(&globMem->clients[request.index_client], message, 3);
+
         // Afficher le menu
-        viewMenu();
-        printf("\r\t");
-        fflush(stdout);
+        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
+        sendToMainServer(&globMem->clients[request.index_client], message, 3);
     }
 
+    fflush(stdout); // Ajouter fflush(stdout) avant la fin de la fonction
     return NULL;
 }
+
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée

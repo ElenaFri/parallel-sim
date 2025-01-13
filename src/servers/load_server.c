@@ -19,13 +19,19 @@ typedef struct {
 void* handleRequest(void* arg) {
     ThreadData* data = (ThreadData*)arg;
     OpRequest request = data->request;
+    free(data); 
 
     // Traitement de la requête
-    if (request.code == 3) 
-	{ 
-		// Télécharger un jeu spécifique
-        printf("\n\t[Je suis le serveur de téléchargement, je vais télécharger depuis %s.]\n", request.url);
-        // Téléchargement
+    if (request.code == 3) {
+        // Début de traitement
+        char message[1024];
+        snprintf(message, sizeof(message), 
+                 "\n\t[Je suis le serveur de téléchargement, je vais télécharger depuis %s.]\n", request.url);
+        
+        // Envoi du message initial
+        sendToMainServer(&globMem->clients[request.index_client], message, 2);
+        
+        // Télécharger le jeu
         if (request.url != NULL) {
             // Extraire le nom du jeu
             char newGame[25]; // tampon pour le nom du nouveau jeu
@@ -53,28 +59,33 @@ void* handleRequest(void* arg) {
                 newGame[length] = '\0';
                 newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
             } else {
-                fprintf(stderr, "URL invalide.\n");
+                snprintf(message, sizeof(message), "URL invalide.\n");
+                sendToMainServer(&globMem->clients[request.index_client], message, 2);
+                fflush(stdout);
                 return NULL;
             }
 
-            printf("\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
+            snprintf(message, sizeof(message), "\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
+            sendToMainServer(&globMem->clients[request.index_client], message, 2);
             
             addGame(newGame, globMem);
             int i = getGameIndex(newGame);
-            downloadingGame(i, newGame, request.index_client);
+            downloadingGame(i, newGame, request.index_client, 2);
             globMem->clients[request.index_client].gameStatuses[i] = OP_READY;
             
-            printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
+            snprintf(message, sizeof(message), "\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
+            sendToMainServer(&globMem->clients[request.index_client], message, 2);
 
             // Afficher le menu
-            viewMenu();
-            printf("\r\t");
-            fflush(stdout);
+            snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
+            sendToMainServer(&globMem->clients[request.index_client], message, 2);
         }
     }
 
+    fflush(stdout);  // Ajouter fflush(stdout) avant la fin de la fonction
     return NULL;
 }
+
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée

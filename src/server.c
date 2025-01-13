@@ -342,7 +342,7 @@ void *handle_client(void *client_socket)
                                 return NULL;
                             }
                             // Télécharger le jeu
-                            if (downloadingGame(index, name, index) != 0) {
+                            if (downloadingGame(index, name, index,0) != 0) {
                                 return NULL;
                             } else {
                                 goto execution;
@@ -721,12 +721,12 @@ void printDownloadProgress(client *clt, int numServeur)
     for (int i = 0; i <= steps; i++) 
     {
         strcat(progressBar, "#"); // Ajouter une étape à la barre
-        sendToMainServer(clt, progressBar, numServer); // Envoyer la barre mise à jour au client
+        sendToMainServer(clt, progressBar, numServeur); // Envoyer la barre mise à jour au client
         usleep(durationStep); // Temporisation entre les étapes
     }
 
     strcat(progressBar, "]\n"); // Ajouter le crochet de fin et un saut de ligne
-    sendToMainServer(clt, progressBar, numServer); // Envoyer la barre complète au client
+    sendToMainServer(clt, progressBar, numServeur); // Envoyer la barre complète au client
 }
 
 

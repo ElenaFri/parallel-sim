@@ -22,32 +22,42 @@ typedef struct {
 void* handleCombatRequest(void* arg) {
     ThreadData* data = (ThreadData*)arg;
     OpRequest request = data->request;
+    free(data); // Libération de la mémoire allouée pour le thread
 
     if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
-        printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
-        
+        char message[1024];
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 5);
+
         srand(time(NULL));
-        printf("\n========%s : MODE COMBAT\n", request.name);
+        snprintf(message, sizeof(message), "\n========%s : MODE COMBAT\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 5);
+
         initOpponents(); // Initialisation des adversaires...
         int opponent = chooseOpponent();
         initSession(request.name, opponents[opponent]->name);
+
+        snprintf(message, sizeof(message), "entrer");
+        sendToMainServer(&globMem->clients[request.index_client], message, 5);
         
-        printf("Appuyez sur 'Entrée' pour connaître le résultat.");
+        fflush(stdout);
+        sleep(4); // Temporisation (à remplacer par un signal ou meilleure gestion)
+        
         obtainScore();
-        fflush(stdout);
-        sleep(4); // temporisation (à remplacer par un signal ou meilleure gestion)
         viewScore();
-        
-        printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-        
+
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+        sendToMainServer(&globMem->clients[request.index_client], message, 5);
+
         // Afficher le menu
-        viewMenu();
-        printf("\r\t");
-        fflush(stdout);
+        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
+        sendToMainServer(&globMem->clients[request.index_client], message, 5);
     }
 
+    fflush(stdout); // Ajouter fflush(stdout) avant la fin de la fonction
     return NULL;
 }
+
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée

@@ -46,7 +46,7 @@ void *handleRequest(void *arg)
             strncat(message, request.name, sizeof(message) - strlen(message) - 1);
             strncat(message, " est disponible pour téléchargement.\n", sizeof(message) - strlen(message) - 1);
             strncat(message, "\tTéléchargement rapide...\n", sizeof(message) - strlen(message) - 1);
-            if (downloadingGame(index, request.name, request.index_client) != 0) 
+            if (downloadingGame(index, request.name, request.index_client, 0) != 0) 
             {
                 strncat(message, "Erreur de téléchargement de ", sizeof(message) - strlen(message) - 1);
                 strncat(message, request.name, sizeof(message) - strlen(message) - 1);

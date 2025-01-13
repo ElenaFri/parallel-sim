@@ -22,14 +22,19 @@ typedef struct {
 void* handleSoloGameRequest(void* arg) {
     ThreadData* data = (ThreadData*)arg;
     OpRequest request = data->request;
+    free(data); // Libération de la mémoire allouée pour le thread
 
     if (request.code == 5) { // Jouer contre l'ordinateur
-        printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
+        char message[1024];
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 4);
         
         srand(time(NULL));
 
         // Initialisation du jeu
-        printf("\n========%s : MODE SOLO\n", request.name);
+        snprintf(message, sizeof(message), "\n========%s : MODE SOLO\n", request.name);
+        sendToMainServer(&globMem->clients[request.index_client], message, 4);
+        
         initSession(request.name, NULL);
         for (int i = 0; i < 20; i++) {
             fflush(stdout);
@@ -39,17 +44,19 @@ void* handleSoloGameRequest(void* arg) {
         printf("\n");
         obtainScore();
         viewScore();
-        
-        printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-        
+
+        snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+        sendToMainServer(&globMem->clients[request.index_client], message, 4);
+
         // Afficher le menu
-        viewMenu();
-        printf("\r\t");
-        fflush(stdout);
+        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
+        sendToMainServer(&globMem->clients[request.index_client], message, 4);
     }
 
+    fflush(stdout); // Ajouter fflush(stdout) avant la fin de la fonction
     return NULL;
 }
+
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée

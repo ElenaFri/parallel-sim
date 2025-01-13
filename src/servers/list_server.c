@@ -20,47 +20,53 @@ void *handleDisplayRequest(void *arg) {
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
 
-    if (request.code == 2) 
-	{ 
-		// Afficher les jeux disponibles
-        printf("\n\t[Serveur d'affichage traite la demande de liste des jeux.]\n");
+    if (request.code == 2) {
+        // Début de traitement
+        char message[1024];
+        snprintf(message, sizeof(message), 
+                 "\n\t[Serveur d'affichage traite la demande de liste des jeux.]\n"
+                 "\n\tLecture de la base de données...\n");
+        
+        // Envoi du message initial
+        sendToMainServer(&globMem->clients[request.index_client], message, 1);
+        sleep(1); // Simuler la lecture de la base de données
 
-        // Simuler la lecture de la base de données
-        printf("\n\tLecture de la base de données...\n");
-        sleep(1);
-
-        // Afficher l'en-tête
-        printf("\tJeux disponibles sur le serveur :\n");
-        printf("| N° | Nom du jeu                | Statut                    | Taille     |\n");
-        printf(" -------------------------------------------------------------------------\n");
+        // Préparer l'affichage de l'en-tête
+        snprintf(message, sizeof(message), 
+                 "\tJeux disponibles sur le serveur :\n"
+                 "| N° | Nom du jeu                | Statut                    | Taille     |\n"
+                 " -------------------------------------------------------------------------\n");
+        
+        sendToMainServer(&globMem->clients[request.index_client], message, 1);
 
         // Parcourir la liste des jeux
-        int gamesDownloaded = 0;
         for (int i = 0; i < GAMES_NB; i++) {
             if (globMem->games[i].size > 0.0) {
-                if (globMem->clients[request.index_client].code[i] != NULL) {
-                    gamesDownloaded++;
-                }
-
-                // Afficher les détails de chaque jeu
-                printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
-                       i + 1,
-                       globMem->games[i].name,
-                       statusToString(globMem->clients[request.index_client].gameStatuses[i]),
-                       globMem->games[i].size);
+                snprintf(message, sizeof(message), 
+                         "| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
+                         i + 1,
+                         globMem->games[i].name,
+                         statusToString(globMem->clients[request.index_client].gameStatuses[i]),
+                         globMem->games[i].size);
+                
+                // Envoi des détails du jeu
+                sendToMainServer(&globMem->clients[request.index_client], message, 1);
             }
         }
 
-        printf("\n\t[Serveur d'affichage a terminé l'affichage des jeux.]\n");
+        // Fin de traitement
+        snprintf(message, sizeof(message), "\n\t[Serveur d'affichage a terminé l'affichage des jeux.]\n");
+        sendToMainServer(&globMem->clients[request.index_client], message, 1);
 
-        // Afficher le menu
-        viewMenu();
-        printf("\r\t");
-        fflush(stdout);
+        // Affichage du menu
+        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
+        sendToMainServer(&globMem->clients[request.index_client], message, 1);
     }
 
+    fflush(stdout);  // Ajouter fflush(stdout) avant la fin de la fonction
     return NULL;
 }
+
 
 // Fonction principale
 int main() {
