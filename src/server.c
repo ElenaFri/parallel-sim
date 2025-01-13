@@ -101,7 +101,7 @@ void *handle_client(void *client_socket)
     globMem->clients[index].sock = sock; 
 
     // Initialiser les pipes pour ce client
-    initializePipesForClient(&globMem->clients[index]);
+    initializePipesForClient(index);
 
     // Initialisation des codes et des statuts du client
     memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code)); // Initialise les codes à NULL
@@ -113,7 +113,7 @@ void *handle_client(void *client_socket)
 
 
     char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
-    ssize_t bytes_read;
+    ssize_t bytesRead;
 
 
     // Envoyer un message de confirmation
@@ -122,19 +122,19 @@ void *handle_client(void *client_socket)
     if (send(sock, buffer, strlen(buffer), 0) < 0) 
     {
         perror("Erreur lors de l'écriture au client");
-        return;
+        return NULL;
     }
     printf("Message de confirmation envoyé\n");
 
     // Attendre le pseudo envoyé par le client
-    bytes_read = recv(sock, buffer, BUFFER_SIZE - 1, 0); // BUFFER_SIZE - 1 pour laisser de la place pour '\0'
-    if (bytes_read > 0) 
+    bytesRead = recv(sock, buffer, BUFFER_SIZE - 1, 0); // BUFFER_SIZE - 1 pour laisser de la place pour '\0'
+    if (bytesRead > 0) 
     {
-        buffer[bytes_read] = '\0'; // Assurer une chaîne terminée
+        buffer[bytesRead] = '\0'; // Assurer une chaîne terminée
         snprintf(globMem->clients[index].pseudo, sizeof(globMem->clients[index].pseudo), "%s", buffer);
         printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
     }
-    else if (bytes_read == 0) 
+    else if (bytesRead == 0) 
     {
         printf("Le client %d a fermé la connexion.\n", sock);
     }
@@ -164,16 +164,16 @@ void *handle_client(void *client_socket)
         }
 
         // Lire la réponse du client (qui doit être une requête entre 1 et 7)
-        if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+        if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
         {
-                buffer[bytes_read] = '\0';
+                buffer[bytesRead] = '\0';
                 printf("Reçu du client %d la requête: %s\n", sock, buffer);
         }
-        else if (bytes_read == 0)
+        else if (bytesRead == 0)
         {
             printf("Client déconnecté sur le socket %d\n", sock);
         }   
-        else if (bytes_read < 0) 
+        else if (bytesRead < 0) 
         {
             perror("Erreur de lecture depuis le client");
         }
@@ -184,7 +184,7 @@ void *handle_client(void *client_socket)
         if (code == 7)
         {
             end();
-            return;
+            return NULL;
         }
 
         // Initialisation de la demande
@@ -201,7 +201,7 @@ void *handle_client(void *client_socket)
             if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
             {
                 perror("Erreur lors de l'écriture au client");
-                return;
+                return NULL;
             }
             free(name);
             free(url);
@@ -217,19 +217,19 @@ void *handle_client(void *client_socket)
                 if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
                 {
                     perror("Erreur lors de l'écriture au client");
-                    return;
+                    return NULL;
                 }
 
                 // Recevoir l'url saisie
-                if ((bytes_read = recv(sock, url, sizeof(url) - 1, 0)) > 0)
+                if ((bytesRead = recv(sock, url, sizeof(url) - 1, 0)) > 0)
                 {
-                        buffer[bytes_read] = '\0';
+                        buffer[bytesRead] = '\0';
                 }
-                else if (bytes_read == 0)
+                else if (bytesRead == 0)
                 {
                     printf("Client déconnecté sur le socket %d\n", sock);
                 }   
-                else if (bytes_read < 0) 
+                else if (bytesRead < 0) 
                 {
                     perror("Erreur de lecture depuis le client");
                 }
@@ -244,19 +244,19 @@ void *handle_client(void *client_socket)
                         if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
                         {
                             perror("Erreur lors de l'écriture au client");
-                            return;
+                            return NULL;
                         }
 
                         // Recevoir le charactère saisie
-                        if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+                        if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
                         {
                                 c = buffer[0];
                         }
-                        else if (bytes_read == 0)
+                        else if (bytesRead == 0)
                         {
                             printf("Client déconnecté sur le socket %d\n", sock);
                         }   
-                        else if (bytes_read < 0) 
+                        else if (bytesRead < 0) 
                         {
                             perror("Erreur de lecture depuis le client");
                         }
@@ -288,15 +288,15 @@ void *handle_client(void *client_socket)
             }
 
             // Lire le nom saisie par le client
-            if ((bytes_read = recv(sock, name, sizeof(name) - 1, 0)) > 0)
+            if ((bytesRead = recv(sock, name, sizeof(name) - 1, 0)) > 0)
             {
-                    buffer[bytes_read] = '\0';
+                    buffer[bytesRead] = '\0';
             }
-            else if (bytes_read == 0)
+            else if (bytesRead == 0)
             {
                 printf("Client déconnecté sur le socket %d\n", sock);
             }   
-            else if (bytes_read < 0) 
+            else if (bytesRead < 0) 
             {
                 perror("Erreur de lecture depuis le client");
             }
@@ -316,20 +316,20 @@ void *handle_client(void *client_socket)
                     if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
                     {
                         perror("Erreur lors de l'écriture au client");
-                        return;
+                        return NULL;
                     }
 
                     // Recevoir sa réponse (oui ou non)
                     char resp = 'n';
-                    if ((bytes_read = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
+                    if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
                     {
                             resp = buffer[0];
                     }
-                    else if (bytes_read == 0)
+                    else if (bytesRead == 0)
                     {
                         printf("Client déconnecté sur le socket %d\n", sock);
                     }   
-                    else if (bytes_read < 0) 
+                    else if (bytesRead < 0) 
                     {
                         perror("Erreur de lecture depuis le client");
                     }
@@ -342,11 +342,11 @@ void *handle_client(void *client_socket)
                             if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
                             {
                                 perror("Erreur lors de l'écriture au client");
-                                return;
+                                return NULL;
                             }
                             // Télécharger le jeu
                             if (downloadingGame(index, name, index) != 0) {
-                                return;
+                                return NULL;
                             } else {
                                 goto execution;
                             }
@@ -359,7 +359,7 @@ void *handle_client(void *client_socket)
                             if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
                             {
                                 perror("Erreur lors de l'écriture au client");
-                                return;
+                                return NULL;
                             }
                     }
                     free(name);
@@ -388,16 +388,16 @@ void *handle_client(void *client_socket)
 
 
 // Fonction pour initialiser les pipes pour un client
-void initializePipesForClient(client* newClient) {
+void initializePipesForClient(int client_index) {
     for (int i = 0; i < NUM_SERVERS; i++) 
     {
         // Créer un pipe pour ce serveur
-        if (pipe(newClient->pipeFds[i]) == -1) {
+        if (pipe(globMem->clients[client_index].pipeFds[i]) == -1) {
             perror("Erreur lors de la création du pipe");
             exit(EXIT_FAILURE); // Sortir en cas d'erreur
         }
     }
-    printf("Pipe de communication créé pour le client %s\n", newClient->pseudo);
+    printf("Pipe de communication créé pour le client\n");
 }
 
 
@@ -405,35 +405,38 @@ void initializePipesForClient(client* newClient) {
 // Fonction pour envoyer un message depuis un serveur dédié au serveur principale afin qu'il puisse le relayer au bon client
 int sendToMainServer(client *clt, const char *message, int numServer) 
 {
+    // Vérifier si le descripteur de fichier est valide
+    int fileDescriptor =  clt->pipeFds[numServer][1];
+    if (clt->pipeFds[numServer][1] == -1) {
+        perror("Le descripteur de fichier pour l'écriture est invalide");
+        return -1;
+    }
+
     // Écrire dans le pipe de l'écriture du client
-    if (write(clt->pipeFds[numServer][1], message, strlen(message) + 1) == -1) 
-    {
+    if (write(fileDescriptor, message, strlen(message) + 1) == -1) {
         perror("Erreur lors de l'écriture dans le pipe du client");
         return -1;
     }
-    
+
     // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
-    if (strcmp(message, "fin") == 0) 
-    {
+    if (strcmp(message, "fin") == 0) {
         return 0;
     }
 
     // Sinon attendre la réponse dans le pipe de lecture du client afin de s'assurer que le serveur principal a reçu le message
     char response[1];
     int bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
-    if (bytesRead == -1) 
-    {
+    if (bytesRead == -1) {
         perror("Erreur lors de la lecture dans le pipe du client");
         return -1;
-    } 
-    else if (bytesRead == 0) 
-    {
+    } else if (bytesRead == 0) {
         printf("Aucune réponse du client.\n");
         return -1;
     }
 
     return 0;
 }
+
 
 
 // Lance les serveurs au début de la session
@@ -715,9 +718,11 @@ int executeRequest(OpRequest op) {
     // Lire les message du serveur dédié dans le pipe du client correspondant en boucle
     char buffer[BUFFER_SIZE]; 
     ssize_t bytesRead;
-    while (1) 
+    int sock = globMem->clients[index_client].sock;
+    while (1)
     {
-        bytesRead = read(pipeFds[index_client][0], buffer, sizeof(buffer) - 1);
+        int pipeClient = globMem->clients[index_client].pipeFds[index][0];
+        bytesRead = read(pipeClient, buffer, sizeof(buffer) - 1);
         if (bytesRead < 0) {
             perror("Erreur lors de la lecture dans le pipe");
             return -1;
@@ -739,15 +744,15 @@ int executeRequest(OpRequest op) {
             if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
             {
                 perror("Erreur lors de l'écriture au client");
-                return;
+                return -1;
             }
 
             // Attendre que le client réagissent et tape entrer
-            if ((bytes_read = recv(sock, url, sizeof(url) - 1, 0)) > 0)
+            if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
             {
-                    buffer[bytes_read] = '\0';
-            }  
-            else if (bytes_read < 0) 
+                    buffer[bytesRead] = '\0';
+            } 
+            else if (bytesRead < 0) 
             {
                 perror("Erreur de lecture depuis le client");
             }
@@ -759,7 +764,7 @@ int executeRequest(OpRequest op) {
             if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
             {
                 perror("Erreur lors de l'écriture au client");
-                return;
+                return -1;
             }
         }
 

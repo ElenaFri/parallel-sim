@@ -76,7 +76,7 @@ int main(int argc, char *argv[])
     create_socket(port);
 
     // Nettoyer
-    freeAllSessions();
+    //freeAllSessions();
 
     return 0;
 }

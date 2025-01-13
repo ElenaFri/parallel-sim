@@ -20,7 +20,9 @@ void *handleDisplayRequest(void *arg) {
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
 
-    if (request.code == 2) { // Afficher les jeux disponibles
+    if (request.code == 2) 
+	{ 
+		// Afficher les jeux disponibles
         printf("\n\t[Serveur d'affichage traite la demande de liste des jeux.]\n");
 
         // Simuler la lecture de la base de données

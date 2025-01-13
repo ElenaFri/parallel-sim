@@ -17,60 +17,53 @@ typedef struct {
 
 
 
-
-
 // Fonction pour gérer une requête dans un thread
-void *handleRequest(void *arg) {
+void *handleRequest(void *arg) 
+{
     ThreadData *data = (ThreadData *)arg;
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
-
     // Construction du message à envoyer au client
     char message[512];  // Taille suffisante pour contenir le message combiné
     memset(message, 0, sizeof(message)); // Initialiser à 0
-
     if (request.code == 1) { // Rechercher le jeu
         // Créer le message combiné
         snprintf(message, sizeof(message),
                  "\n\t[Serveur de recherche traite la demande pour %s.]\n", request.name);
         
         int index = getGameIndex(request.name);
-
-        if (index == -1) {
+        if (index == -1) 
+        {
             // Ajouter à la chaîne si le jeu n'est pas trouvé
             strncat(message, "\n\tDésolé, ", sizeof(message) - strlen(message) - 1);
             strncat(message, request.name, sizeof(message) - strlen(message) - 1);
             strncat(message, " n'est pas dans notre base de données.\n", sizeof(message) - strlen(message) - 1);
-        } else {
+        } 
+        else 
+        {
             // Ajouter à la chaîne si le jeu est trouvé
             strncat(message, "\n\t", sizeof(message) - strlen(message) - 1);
             strncat(message, request.name, sizeof(message) - strlen(message) - 1);
             strncat(message, " est disponible pour téléchargement.\n", sizeof(message) - strlen(message) - 1);
             strncat(message, "\tTéléchargement rapide...\n", sizeof(message) - strlen(message) - 1);
-
-            if (downloadingGame(index, request.name, request.index_client) != 0) {
+            if (downloadingGame(index, request.name, request.index_client) != 0) 
+            {
                 strncat(message, "Erreur de téléchargement de ", sizeof(message) - strlen(message) - 1);
                 strncat(message, request.name, sizeof(message) - strlen(message) - 1);
                 strncat(message, ".\n", sizeof(message) - strlen(message) - 1);
             }
         }
-
         // Ajouter la fin de la requête
         strncat(message, "\n\t[Serveur de recherche a terminé la requête pour ", sizeof(message) - strlen(message) - 1);
         strncat(message, request.name, sizeof(message) - strlen(message) - 1);
         strncat(message, ".]\n", sizeof(message) - strlen(message) - 1);
-        
-        // Envoyer le message complet au client
-        if (sendToMainServer(&globMem->clients[request.index_client], message, 1) != 0) {
-            printf("Erreur lors de l'envoi du message au client.\n");
-        }
+        sendToMainServer(&globMem->clients[request.index_client], message, 0);
     }
+    sleep(1);
 
     // Envoyer "fin" après avoir terminé le traitement de la requête
-    if (sendToMainServer(&globMem->clients[request.index_client], "fin", 1) != 0) {
-        printf("Erreur lors de l'envoi de la commande 'fin' au client.\n");
-    }
-
+    sendToMainServer(&globMem->clients[request.index_client], "fin", 0);
+    fflush(stdout);
     return NULL;
 }
 
@@ -79,7 +72,8 @@ void *handleRequest(void *arg) {
 
 
 // Fonction principale du serveur dédié
-int main() {
+int main() 
+{
     // Récupérer la mémoire partagée
     char *shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -119,9 +113,9 @@ int main() {
             free(data);
             continue;
         }
-
+        pthread_join(thread, NULL);
         // Détacher le thread pour qu'il libère ses ressources automatiquement
-        pthread_detach(thread);
+        //pthread_detach(thread);
     }
 
     // Détacher la mémoire partagée avant de sortir

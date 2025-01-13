@@ -49,6 +49,8 @@ void* handle_client(void* client_socket);
 void launchServers();
 
 // Utilitaires
+void initializePipesForClient(int client_index); 
+int sendToMainServer(client *clt, const char *message, int numServer); 
 int getGameIndex(char* name);
 void viewMenu();
 const char* getViewMenu(); 
