@@ -2,11 +2,56 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/shm.h>
+#include <pthread.h>
+#include <unistd.h>
 
 #include "launcher.h"
 #include "server.h"
 #include "game.h"
 #include "init.h"
+
+// Déclarer globMem comme une variable globale
+Memory* globMem = NULL;
+
+extern int gamesDownloaded;
+
+// Structure pour passer la requête à un thread
+typedef struct {
+    OpRequest request;
+} ThreadData;
+
+// Fonction qui gère le mode solo dans un thread
+void* handleSoloGameRequest(void* arg) {
+    ThreadData* data = (ThreadData*)arg;
+    OpRequest request = data->request;
+
+    if (request.code == 5) { // Jouer contre l'ordinateur
+        printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
+        
+        srand(time(NULL));
+
+        // Initialisation du jeu
+        printf("\n========%s : MODE SOLO\n", request.name);
+        initSession(request.name, NULL);
+        for (int i = 0; i < 20; i++) {
+            fflush(stdout);
+            sleep(1); // 20 secondes au total, comme demandé par le CdC
+            printf(".");
+        }
+        printf("\n");
+        obtainScore();
+        viewScore();
+        
+        printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+        
+        // Afficher le menu
+        viewMenu();
+        printf("\r\t");
+        fflush(stdout);
+    }
+
+    return NULL;
+}
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée
@@ -26,39 +71,32 @@ int main() {
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
+
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecturee dans le pipe");
+            perror("Erreur lors de la lecture dans le pipe");
             break;
         }
 
-        if (request.code == 5) { // Jouer contre l'ordinateur
-			printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
-			
-			srand(time(NULL));
+        // Créer un thread pour chaque requête
+        if (request.code == 5) { // Mode solo
+            pthread_t thread;
+            ThreadData* data = (ThreadData*)malloc(sizeof(ThreadData));
+            data->request = request;
 
-			// Jeu
-			printf("\n========%s : MODE SOLO\n", request.name);
-			initSession(request.name, NULL);
-			for (int i = 0; i < 20; i++) {
-				fflush(stdout);
-				sleep(1); // 20 secondes au total, comme demandé par le CdC
-				printf(".");
-			}
-			printf("\n");
-			obtainScore();
-			viewScore();
-			
-			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-			
-			// Afficher le menu
-			viewMenu();
-			printf("\r\t");
-			fflush(stdout);
+            if (pthread_create(&thread, NULL, handleSoloGameRequest, (void*)data) != 0) {
+                perror("Erreur lors de la création du thread");
+                free(data);
+                continue;
+            }
+
+            // Détacher le thread pour qu'il s'exécute indépendamment
+            pthread_detach(thread);
         }
     }
-	// Détacher de la mémoire partagée avant de quitter
+
+    // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
     return EXIT_SUCCESS;

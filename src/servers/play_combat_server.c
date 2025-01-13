@@ -2,11 +2,54 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/shm.h>
+#include <pthread.h>
+#include <unistd.h>
 
 #include "launcher.h"
 #include "server.h"
 #include "game.h"
 #include "init.h"
+
+// Déclarer globMem comme une variable globale
+Memory* globMem = NULL;
+
+extern int gamesDownloaded;
+
+// Structure pour passer la requête à un thread
+typedef struct {
+    OpRequest request;
+} ThreadData;
+
+// Fonction qui gère le mode combat contre un autre joueur dans un thread
+void* handleCombatRequest(void* arg) {
+    ThreadData* data = (ThreadData*)arg;
+    OpRequest request = data->request;
+
+    if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
+        printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
+        
+        srand(time(NULL));
+        printf("\n========%s : MODE COMBAT\n", request.name);
+        initOpponents(); // Initialisation des adversaires...
+        int opponent = chooseOpponent();
+        initSession(request.name, opponents[opponent]->name);
+        
+        printf("Appuyez sur 'Entrée' pour connaître le résultat.");
+        obtainScore();
+        fflush(stdout);
+        sleep(4); // temporisation (à remplacer par un signal ou meilleure gestion)
+        viewScore();
+        
+        printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
+        
+        // Afficher le menu
+        viewMenu();
+        printf("\r\t");
+        fflush(stdout);
+    }
+
+    return NULL;
+}
 
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée
@@ -26,6 +69,7 @@ int main() {
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
+
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
@@ -33,31 +77,25 @@ int main() {
             break;
         }
 
-        if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
-            printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
-            
-            srand(time(NULL));
-            printf("\n========%s : MODE COMBAT\n", request.name);
-            initOpponents(); // Initialisation des adversaires...
-            int opponent = chooseOpponent();
-            initSession(request.name, opponents[opponent]->name);
-            
-            printf("Appuyez sur 'Entrée' pour connaître le résultat.");
-            obtainScore();
-            fflush(stdout);
-            sleep(4); // on triche... à remplacer par un signal ?
-            viewScore();
-            
-            printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-            
-            // Afficher le menu
-			viewMenu();
-			printf("\r\t");
-			fflush(stdout);
+        // Créer un thread pour chaque requête de mode combat
+        if (request.code == 6) { // Mode combat
+            pthread_t thread;
+            ThreadData* data = (ThreadData*)malloc(sizeof(ThreadData));
+            data->request = request;
+
+            if (pthread_create(&thread, NULL, handleCombatRequest, (void*)data) != 0) {
+                perror("Erreur lors de la création du thread");
+                free(data);
+                continue;
+            }
+
+            // Détacher le thread pour qu'il s'exécute indépendamment
+            pthread_detach(thread);
         }
     }
+
     // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
-    return EXIT_SUCCESS;	
+    return EXIT_SUCCESS;
 }

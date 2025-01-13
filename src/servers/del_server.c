@@ -2,15 +2,63 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/shm.h>
+#include <pthread.h>
+#include <unistd.h>
 
 #include "launcher.h"
 #include "server.h"
 #include "game.h"
 #include "init.h"
 
+// Déclarer globMem comme une variable globale
+Memory* globMem = NULL;
+
 extern int gamesDownloaded;
 
-// Supprime un jeu téléchargé de la base de données.
+// Structure pour passer la requête à un thread
+typedef struct {
+    OpRequest request;
+} ThreadData;
+
+// Fonction qui gère la suppression d'un jeu dans un thread
+void* handleDeleteRequest(void* arg) {
+    ThreadData* data = (ThreadData*)arg;
+    OpRequest request = data->request;
+
+    // Suppression d'un jeu spécifique
+    if (request.code == 4) { // Supprimer un jeu spécifique
+        printf("\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
+        
+        // Temporisation demandée
+        sleep(2);
+        
+        int i = getGameIndex(request.name);
+
+        if (globMem->games[i].code == NULL) {
+            printf("\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+            return NULL;
+        }
+
+        // Si le jeu a été téléchargé, libérer le code
+        globMem->games[i].code = NULL;
+        globMem->gameStatuses[i] = OP_UNAVAILABLE;
+
+        // Mettre à jour le compteur des téléchargements
+        gamesDownloaded--;
+
+        printf("\tLe code de %s a été supprimé avec succès.\n", request.name);
+        
+        printf("\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
+        
+        // Afficher le menu
+        viewMenu();
+        printf("\r\t");
+        fflush(stdout);
+    }
+
+    return NULL;
+}
+
 int main() {
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
@@ -29,46 +77,30 @@ int main() {
     // Boucle principale
     OpRequest request;
     memset(&request, 0, sizeof(OpRequest));
-    while (1) 
-    {
+
+    while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
         if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecturee dans le pipe");
+            perror("Erreur lors de la lecture dans le pipe");
             break;
         }
 
-        if (request.code == 4) { // Supprimer un jeu spécifique
-			printf("\n\t[Je suis le serveur de suppression, je vais supprimer %s, comme vous l'aviez demandé.]\n", request.name);
-			
-			// Suppression
-			printf("\n\tTentative de suppression du code...\n");
-			sleep(2); // temporisation demandée
-			
-			int i = getGameIndex(request.name);
+        // Créer un thread pour chaque requête
+        pthread_t thread;
+        ThreadData* data = (ThreadData*)malloc(sizeof(ThreadData));
+        data->request = request;
 
-			if (globMem->games[i].code == NULL) {
-				printf("\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
-				return EXIT_FAILURE;
-			}
-
-			// Si le jeu a été téléchargé, libérer le code
-			globMem->games[i].code = NULL;
-			globMem->gameStatuses[i] = OP_UNAVAILABLE;
-
-			// Mettre à jour le compteur des téléchargements
-			gamesDownloaded--;
-
-			printf("\tLe code de %s a été supprimé avec succès.\n", request.name);
-			
-			printf("\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
-			
-			// Afficher le menu
-			viewMenu();
-			printf("\r\t");
-			fflush(stdout);
+        if (pthread_create(&thread, NULL, handleDeleteRequest, (void*)data) != 0) {
+            perror("Erreur lors de la création du thread");
+            free(data);
+            continue;
         }
+
+        // Détacher le thread pour qu'il s'exécute indépendamment
+        pthread_detach(thread);
     }
-	// Détacher de la mémoire partagée avant de quitter
+
+    // Détacher de la mémoire partagée avant de quitter
     shmdt(globMem);
 
     return EXIT_SUCCESS;

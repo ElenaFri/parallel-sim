@@ -16,7 +16,7 @@ client clients[NBCLIENT];
 int gamesDownloaded = 0;
 
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
-
+int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture, Permet d'envoyer des requêtes au serveur dédié
 
 
 
@@ -415,13 +415,32 @@ void launchServers() {
 
     for (int i = 0; i < NUM_SERVERS; i++) 
     {
+        // Créez le pipe pour ce serveur
+        if (pipe(pipeFds[i]) < 0) {
+            perror("Erreur lors de la création du pipe");
+            exit(EXIT_FAILURE);
+        }
+
         serverPids[i] = fork();
         if (serverPids[i] < 0) {
             perror("Échec du fork");
             exit(EXIT_FAILURE);
         } 
         else if (serverPids[i] == 0) 
-        { // Processus fils, serveur
+        { 
+            // Processus fils, serveur dédié
+            // Ferme l'extrémité d'écriture inutilisée du pipe
+            close(pipeFds[i][1]);
+
+            // Redirige l'entrée standard pour lire depuis le pipe
+            if (dup2(pipeFds[i][0], STDIN_FILENO) < 0) {
+                perror("Erreur de redirection de stdin");
+                exit(EXIT_FAILURE);
+            }
+
+            // Ferme l'extrémité de lecture originale (plus nécessaire après dup2)
+            close(pipeFds[i][0]);
+
             char *args[] = { (char *)serverCommands[i], NULL };
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
@@ -430,10 +449,14 @@ void launchServers() {
         else 
         { 
             // Processus principal
+            // Ferme l'extrémité de lecture inutilisée du pipe
+            close(pipeFds[i][0]);
+
             printf("\t[Serveur de code %d lancé avec PID : %d]\n", i + 1, serverPids[i]);
         }
     }
 }
+
 
 
 
