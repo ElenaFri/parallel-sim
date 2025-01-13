@@ -9,9 +9,6 @@
 #include "game.h"
 #include "init.h"
 
-// Déclaration de la mémoire partagée comme variable globale
-Memory *globMem;
-
 // Structure pour passer les données au thread
 typedef struct {
     OpRequest request; // Copie de la requête
@@ -39,7 +36,7 @@ void *handleDisplayRequest(void *arg) {
         int gamesDownloaded = 0;
         for (int i = 0; i < GAMES_NB; i++) {
             if (globMem->games[i].size > 0.0) {
-                if (globMem->games[i].code != NULL) {
+                if (globMem->clients[request.index_client].code[i] != NULL) {
                     gamesDownloaded++;
                 }
 
@@ -47,7 +44,7 @@ void *handleDisplayRequest(void *arg) {
                 printf("| %-2d | %-25s | %-25s | %-6.2f MiO |\n",
                        i + 1,
                        globMem->games[i].name,
-                       statusToString(globMem->gameStatuses[i]),
+                       statusToString(globMem->clients[request.index_client].gameStatuses[i]),
                        globMem->games[i].size);
             }
         }

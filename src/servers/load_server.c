@@ -9,8 +9,6 @@
 #include "game.h"
 #include "init.h"
 
-// Déclarer globMem comme une variable globale
-Memory* globMem = NULL;
 
 // Structure pour passer la requête à un thread
 typedef struct {
@@ -63,8 +61,8 @@ void* handleRequest(void* arg) {
             
             addGame(newGame, globMem);
             int i = getGameIndex(newGame);
-            downloadingGame(i, newGame);
-            globMem->gameStatuses[i] = OP_READY;
+            downloadingGame(i, newGame, request.index_client);
+            globMem->clients[request.index_client].gameStatuses[i] = OP_READY;
             
             printf("\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
 

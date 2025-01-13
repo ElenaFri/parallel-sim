@@ -404,7 +404,6 @@ void initializePipesForClient(client* newClient) {
 
 
 
-
 // Lance les serveurs au début de la session
 void launchServers() {
     char shmid_str[10];
@@ -422,33 +421,33 @@ void launchServers() {
 
     for (int i = 0; i < NUM_SERVERS; i++) 
     {
-        // Créez le pipe pour ce serveur
-        if (pipe(pipeFds[i]) < 0) {
-            perror("Erreur lors de la création du pipe");
+		// Un pipe sera créé pour chaque serveur spécialisé
+        if (pipe(pipeFds[i]) == -1) 
+        {
+            perror("Échec de la création du pipe");
             exit(EXIT_FAILURE);
         }
 
         serverPids[i] = fork();
-        if (serverPids[i] < 0) {
+        if (serverPids[i] < 0) 
+        {
             perror("Échec du fork");
             exit(EXIT_FAILURE);
         } 
         else if (serverPids[i] == 0) 
-        { 
-            // Processus fils, serveur dédié
-            // Ferme l'extrémité d'écriture inutilisée du pipe
-            close(pipeFds[i][1]);
-
-            // Redirige l'entrée standard pour lire depuis le pipe
-            if (dup2(pipeFds[i][0], STDIN_FILENO) < 0) {
-                perror("Erreur de redirection de stdin");
+        {
+             // Processus fils, serveur
+            close(pipeFds[i][1]); // Fermer l'extrémité d'écriture
+            
+            if (dup2(pipeFds[i][0], STDIN_FILENO) == -1) 
+            {
+                perror("Erreur de redirection de l'entrée standard");
                 exit(EXIT_FAILURE);
             }
-
-            // Ferme l'extrémité de lecture originale (plus nécessaire après dup2)
-            close(pipeFds[i][0]);
+            close(pipeFds[i][0]); // On peut fermer l'original de l'extrémité de lecture, maintenant qu'il a été dupliqué
 
             char *args[] = { (char *)serverCommands[i], NULL };
+            printf("Lancement du serveur: %s\n", serverCommands[i]);
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
             exit(EXIT_FAILURE);
@@ -456,13 +455,12 @@ void launchServers() {
         else 
         { 
             // Processus principal
-            // Ferme l'extrémité de lecture inutilisée du pipe
-            close(pipeFds[i][0]);
-
+            close(pipeFds[i][0]); // Fermer l'extrémité de lecture
             printf("\t[Serveur de code %d lancé avec PID : %d]\n", i + 1, serverPids[i]);
         }
     }
 }
+
 
 
 

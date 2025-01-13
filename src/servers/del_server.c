@@ -10,8 +10,6 @@
 #include "game.h"
 #include "init.h"
 
-// Déclarer globMem comme une variable globale
-Memory* globMem = NULL;
 
 extern int gamesDownloaded;
 
@@ -34,14 +32,14 @@ void* handleDeleteRequest(void* arg) {
         
         int i = getGameIndex(request.name);
 
-        if (globMem->games[i].code == NULL) {
+        if (globMem->clients[request.index_client].code[i] == NULL) {
             printf("\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
             return NULL;
         }
 
         // Si le jeu a été téléchargé, libérer le code
-        globMem->games[i].code = NULL;
-        globMem->gameStatuses[i] = OP_UNAVAILABLE;
+        globMem->clients[request.index_client].code[i] = NULL;
+        globMem->clients[request.index_client].gameStatuses[i] = OP_UNAVAILABLE;
 
         // Mettre à jour le compteur des téléchargements
         gamesDownloaded--;

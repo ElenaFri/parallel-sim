@@ -10,8 +10,6 @@
 #include "game.h"
 #include "init.h"
 
-// Déclarer globMem comme une variable globale
-Memory* globMem = NULL;
 
 extern int gamesDownloaded;
 

@@ -9,8 +9,6 @@
 #include "game.h"
 #include "init.h"
 
-// Déclaration de la mémoire partagée comme variable globale
-Memory *globMem;
 
 // Structure pour passer les données au thread
 typedef struct {
