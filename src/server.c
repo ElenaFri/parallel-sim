@@ -103,6 +103,13 @@ void *handle_client(void *client_socket)
     // Initialiser les pipes pour ce client
     initializePipesForClient(&globMem.clients[index]);
 
+    // Initialisation des codes et des statuts du client
+    memset(globMem.clients[index].code, 0, sizeof(globMem.clients[index].code)); // Initialise les codes à NULL
+    for (int i = 0; i < GAMES_NB; i++) {
+        globMem.clients[index].gameStatuses[i] = OP_UNAVAILABLE; // Initialise les statuts à OP_UNAVAILABLE
+    }
+
+
 
 
     char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
