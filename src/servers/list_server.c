@@ -19,10 +19,11 @@ void *handleDisplayRequest(void *arg) {
     ThreadData *data = (ThreadData *)arg;
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
+	char message[1024];
 
-    if (request.code == 2) {
+    if (request.code == 2) 
+	{
         // Début de traitement
-        char message[1024];
         snprintf(message, sizeof(message), 
                  "\n\t[Serveur d'affichage traite la demande de liste des jeux.]\n"
                  "\n\tLecture de la base de données...\n");
@@ -57,13 +58,11 @@ void *handleDisplayRequest(void *arg) {
         // Fin de traitement
         snprintf(message, sizeof(message), "\n\t[Serveur d'affichage a terminé l'affichage des jeux.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 1);
-
-        // Affichage du menu
-        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
-        sendToMainServer(&globMem->clients[request.index_client], message, 1);
     }
 
-    fflush(stdout);  // Ajouter fflush(stdout) avant la fin de la fonction
+	// Fin de l'opération
+    sendToMainServer(&globMem->clients[request.index_client], "fin", 1);
+    fflush(stdout);
     return NULL;
 }
 

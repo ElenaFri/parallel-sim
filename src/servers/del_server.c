@@ -31,6 +31,7 @@ void* handleDeleteRequest(void* arg) {
         sendToMainServer(&globMem->clients[request.index_client], message, 3);
 
         // Temporisation demandée
+        fflush(stdout); 
         sleep(2);
 
         int i = getGameIndex(request.name);
@@ -55,12 +56,11 @@ void* handleDeleteRequest(void* arg) {
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de suppression, j'ai terminé mais je reste en standby.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 3);
 
-        // Afficher le menu
-        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
-        sendToMainServer(&globMem->clients[request.index_client], message, 3);
+        // Fin de l'opération
+        sendToMainServer(&globMem->clients[request.index_client], "fin", 3);
     }
 
-    fflush(stdout); // Ajouter fflush(stdout) avant la fin de la fonction
+    fflush(stdout);
     return NULL;
 }
 

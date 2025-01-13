@@ -24,7 +24,7 @@ void *handleRequest(void *arg)
     OpRequest request = data->request;
     free(data); // Libère la mémoire allouée pour les données du thread
     // Construction du message à envoyer au client
-    char message[512];  // Taille suffisante pour contenir le message combiné
+    char message[1024];  // Taille suffisante pour contenir le message combiné
     memset(message, 0, sizeof(message)); // Initialiser à 0
     if (request.code == 1) { // Rechercher le jeu
         // Créer le message combiné

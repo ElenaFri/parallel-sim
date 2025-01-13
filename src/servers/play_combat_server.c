@@ -49,12 +49,11 @@ void* handleCombatRequest(void* arg) {
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
 
-        // Afficher le menu
-        snprintf(message, sizeof(message), "Menu : \n%s", viewMenuToString()); // Adaptez `viewMenuToString` à votre menu
-        sendToMainServer(&globMem->clients[request.index_client], message, 5);
+        // Fin de l'opération
+        sendToMainServer(&globMem->clients[request.index_client], "fin", 5);
     }
 
-    fflush(stdout); // Ajouter fflush(stdout) avant la fin de la fonction
+    fflush(stdout);
     return NULL;
 }
 

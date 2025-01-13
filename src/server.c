@@ -666,7 +666,8 @@ int executeRequest(OpRequest op) {
         }
 
         // Ensuite répondre par "o" au serveur dédié pour lui dire de continuer l'opération
-        ssize_t bytesWritten = write(pipeFds[index_client][1], "o", 1);
+        pipeClient = globMem->clients[index_client].pipeFds[index][1];
+        ssize_t bytesWritten = write(pipeClient, "o", 1);
         if (bytesWritten != 1) {
             perror("Erreur lors de l'écriture dans le pipe du client");
             return -1;
@@ -713,20 +714,14 @@ void printDownloadProgress(client *clt, int numServeur)
     int steps = 50; // pas à afficher pour la barre
     int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
 
-    char progressBar[steps + 3]; // Pour inclure les crochets et le caractère null
-    memset(progressBar, 0, sizeof(progressBar)); // Initialiser la chaîne
 
-    strcat(progressBar, "\t["); // Ajouter le crochet de début
-
+    sendToMainServer(clt, "\t[", numServeur); // Ajouter le crochet de début
     for (int i = 0; i <= steps; i++) 
     {
-        strcat(progressBar, "#"); // Ajouter une étape à la barre
-        sendToMainServer(clt, progressBar, numServeur); // Envoyer la barre mise à jour au client
+        sendToMainServer(clt, "#", numServeur); // Envoyer la barre mise à jour au client
         usleep(durationStep); // Temporisation entre les étapes
     }
-
-    strcat(progressBar, "]\n"); // Ajouter le crochet de fin et un saut de ligne
-    sendToMainServer(clt, progressBar, numServeur); // Envoyer la barre complète au client
+    sendToMainServer(clt, "]\n", numServeur); 
 }
 
 

@@ -45,7 +45,8 @@ void populate(Memory* mem) {
 
 // Convertit un status en chaîne de caractères
 const char* statusToString(Status status) {
-    switch (status) {
+    switch (status) 
+    {
         case OP_UNAVAILABLE: return "Indisponible";
         case OP_READY:      return  "Pret";
         case OP_PENDING:    return  "En attente";
