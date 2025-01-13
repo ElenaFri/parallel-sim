@@ -707,46 +707,61 @@ void end() {
 
 
 // Simule la barre de chargement
-void printDownloadProgress() 
+void printDownloadProgress(client *clt, int numServeur) 
 {
-		int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges
-		int steps = 50; // pas à afficher pour la barre
-		int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
-		printf("\t[");
-		fflush(stdout); // S'assurer que le buffer est vidé pour un affichage immédiat
-		for (int i = 0; i <= steps; i++) {
-			printf("#");
-			fflush(stdout);
-			usleep(durationStep); // usleep() permet une temporisation plus précise
-		}
-		printf("]\n");
-        fflush(stdout);
+    int durationTotal = 10; // durée en secondes : 10, comme exigé par le cahier des charges
+    int steps = 50; // pas à afficher pour la barre
+    int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
+
+    char progressBar[steps + 3]; // Pour inclure les crochets et le caractère null
+    memset(progressBar, 0, sizeof(progressBar)); // Initialiser la chaîne
+
+    strcat(progressBar, "\t["); // Ajouter le crochet de début
+
+    for (int i = 0; i <= steps; i++) 
+    {
+        strcat(progressBar, "#"); // Ajouter une étape à la barre
+        sendToMainServer(clt, progressBar, numServer); // Envoyer la barre mise à jour au client
+        usleep(durationStep); // Temporisation entre les étapes
+    }
+
+    strcat(progressBar, "]\n"); // Ajouter le crochet de fin et un saut de ligne
+    sendToMainServer(clt, progressBar, numServer); // Envoyer la barre complète au client
 }
+
 
 
 // Simule le téléchargement d'un jeu et son enregistrement en tant que téléchargé, à partir de
 // son index
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
-int downloadingGame(int index, char* newGame, int client_index) {
-	//free(globMem->clients[client_index].code[index]); // par précaution
+int downloadingGame(int index, char* newGame, int client_index, int numServer) {
     int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
     globMem->clients[client_index].code[index] = malloc(sizeInInt + 1);
+
     if (globMem->clients[client_index].code[index] != NULL) 
     { 
-        //Si l'allocation a réussi...
+        // Si l'allocation a réussi...
         // ..modifier le statut du jeu téléchargé
         globMem->clients[client_index].gameStatuses[index] = OP_READY;
+
         // ..remplir code avec '*' selon la taille en Mo
-        for (int j = 0; j < sizeInInt; j++)
+        for (int j = 0; j < sizeInInt; j++) 
         {
             globMem->clients[client_index].code[index][j] = '*';
         }
         globMem->clients[client_index].code[index][sizeInInt] = '\0';
-        // ..afficher la barre de téléchargement
-        printDownloadProgress();
-        printf("\t%s (%.2f MiO) téléchargé avec succès.\n", newGame, globMem->games[index].size);
+
+        printDownloadProgress(&globMem->clients[client_index], numServer);
+
+        // Message de succès du téléchargement
+        char message[BUFFER_SIZE];
+        snprintf(message, sizeof(message), "%s (%.2f MiO) téléchargé avec succès.", 
+                 newGame, globMem->games[index].size);
+        
+        sendToMainServer(&globMem->clients[client_index], message, numServer);
+        fflush(stdout);
         return 0;
-	} 
+    } 
     else 
     {
         printf("Erreur : problème d'allocation");
@@ -754,3 +769,4 @@ int downloadingGame(int index, char* newGame, int client_index) {
     }
     fflush(stdout);
 }
+

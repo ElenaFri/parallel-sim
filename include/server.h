@@ -54,6 +54,6 @@ int sendToMainServer(client *clt, const char *message, int numServer);
 int getGameIndex(char* name);
 void viewMenu();
 const char* getViewMenu(); 
-void printDownloadProgress();
-int downloadingGame(int index, char* newGame, int client_index);
+void printDownloadProgress(client *clt, int numServeur); 
+int downloadingGame(int index, char* newGame, int client_index, int numServer);
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken);
