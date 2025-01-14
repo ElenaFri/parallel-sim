@@ -18,28 +18,28 @@ Il est recommandé d'utiliser soit les sockets, soit RPC ( _Remote Procedure Cal
 
 ## Contrôles
 
-La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.
+La navigation sur le serveur se fait via un menu pseudo-graphique. Le joueur se connecte avec son client et est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.
 
 ## Code
 
-Cette version présente les modifications suivantes par rapport à la version de base :
+Cette version présente de nombreuses modifications par rapport aux précédentes, liées à son architecture client-serveur.
 
-_(à modifier)_
+Ainsi a-t-on les éléments suivants du côté **serveur** :
 
-- Dans `servers.c` :
-	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiées, en utilisant _execv()_ ou _system()_ ;
-	- En adéquation avec ce comportement modifié, les fonctions implémentant les opérations du serveur ( _searchGame(), listGames(), loadGame(), delGame()_ ) ont été supprimées ;
-	- Du code implémentant la mémoire partagée a été rajouté ;
-	- Ajouté également des messages à l'attention de l'utilisateur, révélant la présence et les actions du serveur principal, opposé aux serveurs spécialisés ;
-- Dans `launcher.c` :
-	- Les fonctions implémentant les opérations du serveur ( _playSolo(), playCombat()_ ) ont été supprimées ;
-- Dans le répertoire `servers/` nouvellement créé dans `src/` et `obj/`, respectivement :
-	- Un fichier `*.c` par opération a été créée dans le répertoire des sources, encapsulant la logique de chaque opération distincte, qu'il s'agisse de celles bloquantes ou non-bloquantes ;
-	- De même dans le répertoire des fichiers objets, un fichier `*.o` est créé à la compilation, pour chaque serveur spécialisé ;
-	- Du code implémentant la mémoire partagée a été rajouté aux serveurs, la bibliothèque `sys/shm.h` nécessaire au fonctionnement de celle-ci, importée ;
-	- Tous les serveurs sont verbeux et affichent des informations sur leurs actions ;
-- Dans _Makefile_ :
-	- Le fichier Makefile a été modifié de manière à inclure la compilation des nouveaux exécutables (la différence majeure étant que, justement, ils sont plusieurs à partir de cette version).
+- Une liste de clients est stockée sur la mémoire globale du serveur. Elle contient leur numéros de socket, leurs pseudos, le statut de leurs jeux, ainsi que la liste des pipes servant à communiquer avec les serveurs dédiés ;
+- La boucle principale du serveur se charge d'accepter les connexions, de mettre à jour la mémoire globale et de lancer des threads à part pour communiquer avec chaque client ;
+- Dans chaque thread dédié à la communication avec un client, le serveur traite les requêtes de celui-ci pour demander qu’elles soient exécutées (code de l'opération + informations complémentaires si besoin) ;
+- Chaque fois qu’un serveur dédié reçoit une nouvelle requête, il crée un nouveau thread qui se charge de l'exécuter, afin de rester disponible dans le cas ou d'autres requêtes lui parviennent ;
+- Pour communiquer avec le serveur, le serveur dédié envoie dans un pipe ce que le serveur doit envoyer au client ;
+- Pour signaler au serveur qu'il attend une réaction, il envoie dans le pipe le message spécial "entrer", dans ce cas le serveur le communique au client pour attendre sa réponse.
+
+Et du côté **client** :
+
+- Le client se connecte au serveur puis attend un message de confirmation ;
+- Il envoie ensuite son pseudo au serveur ;
+- Puis, dans une boucle infinie, il attend les messages du serveur et les affiche ;
+- Le premier caractère de chaque message sert de code : s'il est égal à '1', alors le serveur attend une réponse du client, qui doit alors être saisi au clavier.
+- Le mot-clé "fin" est utilisé dans les pipes des clients pour notifier la fin d'une opération au serveur principal.
 
 ## Captures d'écran
 
