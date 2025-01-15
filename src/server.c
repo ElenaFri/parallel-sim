@@ -555,13 +555,14 @@ void logExecutionTime(int operationCode, const char *gameName, double timeTaken)
 int sendToMainServer(client *clt, const char *message, int numServer) 
 {
     // Vérifier si le descripteur de fichier est valide
+    printf("TestC");
     int fileDescriptor =  clt->pipeFds[numServer][1];
     if (clt->pipeFds[numServer][1] == -1) 
     {
         perror("Le descripteur de fichier pour l'écriture est invalide");
         return -1;
     }
-
+    printf("TestD");
     // Écrire dans le pipe de l'écriture du client
     printf("Message a envoyer par le pipe: %s\n", message); 
     if (write(fileDescriptor, message, strlen(message) + 1) == -1) 
@@ -569,7 +570,14 @@ int sendToMainServer(client *clt, const char *message, int numServer)
         perror("Erreur lors de l'écriture dans le pipe du serveur dédié");
         return -1;
     }
+    sleep(0.1);
+    printf("TestE");
+    fflush(stdout);
 
+
+
+
+    return 0;
     // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
     if (strcmp(message, "fin") == 0) 
     {
@@ -582,6 +590,7 @@ int sendToMainServer(client *clt, const char *message, int numServer)
     int bytesRead;
 
     readpipe:
+    printf("TestF");
     bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
     if (bytesRead == -1)
     {
@@ -593,6 +602,7 @@ int sendToMainServer(client *clt, const char *message, int numServer)
         sleep(0.05);
         goto readpipe;
     }
+    printf("TestE");
 
     fflush(stdout);
     return 0;
@@ -640,16 +650,17 @@ int executeRequest(OpRequest op) {
         }
         buffer[bytesRead] = '\0';
 
-        if (buffer[0] == 'o')
-        {
-            printf("Lu o ");
-        }
 
 
         // Vérifier si le message est "fin"
-        if (strcmp(buffer, "fin") == 0) 
+        /*if (buffer[0] = 'f' && buffer[1] = 'i')
         {
-            printf("Fin detecter\n");
+            printf("Fin probable");
+        }*/
+
+        if (strcmp(buffer, "fin\0") == 0) 
+        {
+            printf("Message de fin de l'opération recu par le serveur principale\n");
             break; // Si oui sortir de la boucle
         }
         // Sinon si le message est "entrer"
@@ -686,13 +697,13 @@ int executeRequest(OpRequest op) {
         }
 
         // Ensuite répondre par "o" au serveur dédié pour lui dire de continuer l'opération
-        pipeClient = globMem->clients[index_client].pipeFds[index][1];
+        /*pipeClient = globMem->clients[index_client].pipeFds[index][1];
         ssize_t bytesWritten = write(pipeClient, "o", 1);
         if (bytesWritten != 1) {
             perror("Erreur lors de l'écriture dans le pipe du client");
             return -1;
-        }
-        sleep(0.1);
+        }*/
+        //sleep(0.1);
     }
 
     // Après que le message de fin de l'opération est été recu

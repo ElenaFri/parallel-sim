@@ -30,14 +30,13 @@ void *handleDisplayRequest(void *arg) {
         
         // Envoi du message initial
         sendToMainServer(&globMem->clients[request.index_client], message, 1);
-        sleep(1); // Simuler la lecture de la base de données
+        //sleep(1); // Simuler la lecture de la base de données
 
         // Préparer l'affichage de l'en-tête
         snprintf(message, sizeof(message), 
                  "\tJeux disponibles sur le serveur :\n"
                  "| N° | Nom du jeu                | Statut                    | Taille     |\n"
                  " -------------------------------------------------------------------------\n");
-        
         sendToMainServer(&globMem->clients[request.index_client], message, 1);
 
         // Parcourir la liste des jeux
