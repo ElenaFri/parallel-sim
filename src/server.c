@@ -363,7 +363,6 @@ void *handle_client(void *client_socket)
                     free(url);
                     goto prompt;
                 }
-
             }
         }
         // Exécution
@@ -385,7 +384,8 @@ void *handle_client(void *client_socket)
 
 
 // Fonction pour initialiser les pipes pour un client
-void initializePipesForClient(int client_index) {
+void initializePipesForClient(int client_index) 
+{
     for (int i = 0; i < NUM_SERVERS; i++) 
     {
         // Créer un pipe pour ce serveur
@@ -394,43 +394,6 @@ void initializePipesForClient(int client_index) {
             exit(EXIT_FAILURE); // Sortir en cas d'erreur
         }
     }
-}
-
-
-
-// Fonction pour envoyer un message depuis un serveur dédié au serveur principale afin qu'il puisse le relayer au bon client
-int sendToMainServer(client *clt, const char *message, int numServer) 
-{
-    // Vérifier si le descripteur de fichier est valide
-    int fileDescriptor =  clt->pipeFds[numServer][1];
-    if (clt->pipeFds[numServer][1] == -1) {
-        perror("Le descripteur de fichier pour l'écriture est invalide");
-        return -1;
-    }
-
-    // Écrire dans le pipe de l'écriture du client
-    if (write(fileDescriptor, message, strlen(message) + 1) == -1) {
-        perror("Erreur lors de l'écriture dans le pipe du client");
-        return -1;
-    }
-
-    // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
-    if (strcmp(message, "fin") == 0) {
-        return 0;
-    }
-
-    // Sinon attendre la réponse dans le pipe de lecture du client afin de s'assurer que le serveur principal a reçu le message
-    char response[1];
-    int bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
-    if (bytesRead == -1) {
-        perror("Erreur lors de la lecture dans le pipe du client");
-        return -1;
-    } else if (bytesRead == 0) {
-        printf("Aucune réponse du client.\n");
-        return -1;
-    }
-    fflush(stdout);
-    return 0;
 }
 
 
@@ -489,8 +452,8 @@ void launchServers() {
             execv(args[0], args);
             perror("Erreur de lancement du serveur");
             exit(EXIT_FAILURE);
-        } 
-        else 
+        }
+        else
         { 
             // Processus principal
             close(pipeFds[i][0]); // Fermer l'extrémité de lecture
@@ -587,6 +550,56 @@ void logExecutionTime(int operationCode, const char *gameName, double timeTaken)
 }
 
 
+
+// Fonction pour envoyer un message depuis un serveur dédié au serveur principale afin qu'il puisse le relayer au bon client
+int sendToMainServer(client *clt, const char *message, int numServer) 
+{
+    // Vérifier si le descripteur de fichier est valide
+    int fileDescriptor =  clt->pipeFds[numServer][1];
+    if (clt->pipeFds[numServer][1] == -1) 
+    {
+        perror("Le descripteur de fichier pour l'écriture est invalide");
+        return -1;
+    }
+
+    // Écrire dans le pipe de l'écriture du client
+    printf("Message a envoyer par le pipe: %s\n", message); 
+    if (write(fileDescriptor, message, strlen(message) + 1) == -1) 
+    {
+        perror("Erreur lors de l'écriture dans le pipe du serveur dédié");
+        return -1;
+    }
+
+    // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
+    if (strcmp(message, "fin") == 0) 
+    {
+        printf("Fin de l'opération sur le serveur dédié\n"); 
+        return 0;
+    }
+
+    // Sinon attendre la réponse dans le pipe de lecture du client afin de s'assurer que le serveur principal a reçu le message
+    char response[1];
+    int bytesRead;
+
+    readpipe:
+    bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
+    if (bytesRead == -1)
+    {
+        perror("Erreur lors de la lecture dans le pipe du serveur dédié");
+        return -1;
+    }
+    if (response[0] != 'o')
+    {
+        sleep(0.05);
+        goto readpipe;
+    }
+
+    fflush(stdout);
+    return 0;
+}
+
+
+
 // Exécute la demande d'opération passée en paramètre
 int executeRequest(OpRequest op) {
     int index = op.code-1;
@@ -605,7 +618,8 @@ int executeRequest(OpRequest op) {
 
     // Écrire la requête dans le pipe correspondant au bon client et au bon serveur dédié
     ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
-    if (res != sizeof(OpRequest)) {
+    if (res != sizeof(OpRequest)) 
+    {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
     }
@@ -620,16 +634,22 @@ int executeRequest(OpRequest op) {
     {
         int pipeClient = globMem->clients[index_client].pipeFds[index][0];
         bytesRead = read(pipeClient, buffer, sizeof(buffer) - 1);
-        if (bytesRead < 0) {
-            perror("Erreur lors de la lecture dans le pipe");
-            return -1;
+        if (bytesRead < 0) 
+        {
+            printf("Erreur lors de la lecture dans le pipe");
+        }
+        buffer[bytesRead] = '\0';
+
+        if (buffer[0] == 'o')
+        {
+            printf("Lu o ");
         }
 
-        buffer[bytesRead] = '\0';
 
         // Vérifier si le message est "fin"
         if (strcmp(buffer, "fin") == 0) 
         {
+            printf("Fin detecter\n");
             break; // Si oui sortir de la boucle
         }
         // Sinon si le message est "entrer"
@@ -672,6 +692,7 @@ int executeRequest(OpRequest op) {
             perror("Erreur lors de l'écriture dans le pipe du client");
             return -1;
         }
+        sleep(0.1);
     }
 
     // Après que le message de fin de l'opération est été recu
