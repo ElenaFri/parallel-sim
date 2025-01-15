@@ -29,23 +29,23 @@ void initPlayer(Player*player, char* name);
 void freePlayer(Player* player);
 
 // Rentrer sur le serveur & ressortir
-void enterServer();
+void enterServer(client* clt, int numServeur);
 void quit();
 
 // Gérer les adversaires
 void initOpponents();
-void listOpponents();
-int chooseOpponent();
+void listOpponents(client* clt, int numServeur);
+int chooseOpponent(client* clt, int numServeur);
 void opponentsQuit();
 
 // Gérer les parties
-void initSession(char* game, char* player2);
+void initSession(client* clt, int numServeur, char* game, char* player2);
 void freeAllSessions();
 void obtainScore();
 
 // Affichage des résultats
-void viewScore();
-void viewHistory();
+void viewScore(client* clt, int numServeur);
+void viewHistory(client* clt, int numServeur);
 
 // Jouer
 void playSolo(char* name);

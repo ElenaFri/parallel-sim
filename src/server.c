@@ -695,7 +695,8 @@ void stopServers() {
 }
 
 // Termine le jeu
-void end() {
+void end() 
+{
 	//viewHistory();
 	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
 	printf("\tÀ BIENTÔT !\n\n");

@@ -35,7 +35,7 @@ void* handleSoloGameRequest(void* arg) {
         snprintf(message, sizeof(message), "\n========%s : MODE SOLO\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 4);
         
-        initSession(request.name, NULL);
+        initSession(&globMem->clients[request.index_client], 4, request.name, NULL);
         for (int i = 0; i < 20; i++) {
             fflush(stdout);
             sleep(1); // 20 secondes au total, comme demandé par le CdC
@@ -43,7 +43,7 @@ void* handleSoloGameRequest(void* arg) {
         }
         printf("\n");
         obtainScore();
-        viewScore();
+        viewScore(&globMem->clients[request.index_client], 4);
 
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 4);

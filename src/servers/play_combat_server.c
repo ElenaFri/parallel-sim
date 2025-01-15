@@ -33,9 +33,9 @@ void* handleCombatRequest(void* arg) {
         snprintf(message, sizeof(message), "\n========%s : MODE COMBAT\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
 
-        initOpponents(); // Initialisation des adversaires...
-        int opponent = chooseOpponent();
-        initSession(request.name, opponents[opponent]->name);
+        initOpponents(&globMem->clients[request.index_client], 5); // Initialisation des adversaires...
+        int opponent = chooseOpponent(&globMem->clients[request.index_client], 5);
+        initSession(&globMem->clients[request.index_client], 5, request.name, opponents[opponent]->name);
 
         snprintf(message, sizeof(message), "entrer");
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
@@ -43,8 +43,8 @@ void* handleCombatRequest(void* arg) {
         fflush(stdout);
         sleep(4); // Temporisation (à remplacer par un signal ou meilleure gestion)
         
-        obtainScore();
-        viewScore();
+        obtainScore(&globMem->clients[request.index_client], 5);
+        viewScore(&globMem->clients[request.index_client], 5);
 
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
