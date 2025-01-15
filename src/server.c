@@ -555,14 +555,12 @@ void logExecutionTime(int operationCode, const char *gameName, double timeTaken)
 int sendToMainServer(client *clt, const char *message, int numServer) 
 {
     // Vérifier si le descripteur de fichier est valide
-    printf("TestC");
     int fileDescriptor =  clt->pipeFds[numServer][1];
     if (clt->pipeFds[numServer][1] == -1) 
     {
         perror("Le descripteur de fichier pour l'écriture est invalide");
         return -1;
     }
-    printf("TestD");
     // Écrire dans le pipe de l'écriture du client
     printf("Message a envoyer par le pipe: %s\n", message); 
     if (write(fileDescriptor, message, strlen(message) + 1) == -1) 
@@ -571,40 +569,8 @@ int sendToMainServer(client *clt, const char *message, int numServer)
         return -1;
     }
     sleep(0.1);
-    printf("TestE");
     fflush(stdout);
 
-
-
-
-    return 0;
-    // Vérifier si le message est "fin", et si c'est le cas, terminer immédiatement
-    if (strcmp(message, "fin") == 0) 
-    {
-        printf("Fin de l'opération sur le serveur dédié\n"); 
-        return 0;
-    }
-
-    // Sinon attendre la réponse dans le pipe de lecture du client afin de s'assurer que le serveur principal a reçu le message
-    char response[1];
-    int bytesRead;
-
-    readpipe:
-    printf("TestF");
-    bytesRead = read(clt->pipeFds[0][0], response, sizeof(response));
-    if (bytesRead == -1)
-    {
-        perror("Erreur lors de la lecture dans le pipe du serveur dédié");
-        return -1;
-    }
-    if (response[0] != 'o')
-    {
-        sleep(0.05);
-        goto readpipe;
-    }
-    printf("TestE");
-
-    fflush(stdout);
     return 0;
 }
 
