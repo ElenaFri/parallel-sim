@@ -86,13 +86,13 @@ void initOpponents() {
 void listOpponents(client* clt, int numServeur) {
     for (int i = 0; i < MAX_OPPONENTS; i++) {
         char buffer[256];
-        snprintf(buffer, sizeof(buffer), "\n\t- %s", opponents[i]->name);
+        snprintf(buffer, sizeof(buffer), "-\n\t- %s", opponents[i]->name);
         sendToMainServer(clt, buffer, numServeur);
         if (i < MAX_OPPONENTS - 1) {
-            sendToMainServer(clt, ", ", numServeur);
+            sendToMainServer(clt, "-, ", numServeur);
         }
     }
-    sendToMainServer(clt, ".\n", numServeur);
+    sendToMainServer(clt, "-.\n", numServeur);
 }
 
 // S'initialiser soit-même, en utilisant la fonction précédente -> variable globale 'me'
@@ -102,12 +102,15 @@ void enterServer(client* clt, int numServeur) {
         fprintf(stderr, "Erreur d'allocation de mémoire pour 'myself'.\n");
         exit(-1);
     }
-    initPlayer(myself, "Tintin");
-    sendToMainServer(clt, "\n\tBIENVENUE, Tintin !\n", numServeur);
+    initPlayer(myself, clt->pseudo);
+    char message[256];
+    sprintf(message, "-\n\tBIENVENUE, %s !\n", clt->pseudo);
+    sendToMainServer(clt, message, numServeur);
+
     initOpponents();
-    sendToMainServer(clt, "\tSONT ÉGALEMENT SUR LE SERVEUR :", numServeur);
+    sendToMainServer(clt, "-\tSONT ÉGALEMENT SUR LE SERVEUR :", numServeur);
     listOpponents(clt, numServeur);
-    sendToMainServer(clt, "\n", numServeur);
+    sendToMainServer(clt, "-\n", numServeur);
 }
 
 // Libérer la mémoire allouée pour un joueur
@@ -177,7 +180,7 @@ void initSession(client* clt, int numServeur, char* game, char* player2) {
 
     strncpy(sessions[session_count].game, game, sizeof(sessions[session_count].game) - 1);
     sessions[session_count].game[sizeof(sessions[session_count].game) - 1] = '\0';
-    strncpy(sessions[session_count].me, "Tintin", sizeof(sessions[session_count].me) - 1);
+    strncpy(sessions[session_count].me, clt->pseudo, sizeof(sessions[session_count].me) - 1);
     sessions[session_count].me[sizeof(sessions[session_count].me) - 1] = '\0';
 
     if (player2 == NULL) {
@@ -198,7 +201,7 @@ void initSession(client* clt, int numServeur, char* game, char* player2) {
 void viewScore(client* clt, int numServeur) {
     int winner = sessions[session_count - 1].winner;
     if (winner != -1) {
-        sendToMainServer(clt, "========GAME OVER\n", numServeur);
+        sendToMainServer(clt, "-========GAME OVER\n", numServeur);
         char buffer[256];
         if (winner == 0) {
             snprintf(buffer, sizeof(buffer), "-\t%s, vous avez gagné contre %s !\n", sessions[session_count - 1].me, sessions[session_count - 1].player2);
@@ -207,31 +210,31 @@ void viewScore(client* clt, int numServeur) {
         }
         sendToMainServer(clt, buffer, numServeur);
     } else {
-        sendToMainServer(clt, "Erreur : pas de résultat pour ce jeu.\n", numServeur);
+        sendToMainServer(clt, "-Erreur : pas de résultat pour ce jeu.\n", numServeur);
     }
-    sendToMainServer(clt, "\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n", numServeur);
+    sendToMainServer(clt, "-\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n", numServeur);
 }
 
 // Affiche le résultat de toutes les parties enregistrées
 void viewHistory(client* clt, int numServeur) {
     if (session_count == 0) {
-        sendToMainServer(clt, "\nAucune partie à afficher.\n", numServeur);
+        sendToMainServer(clt, "-\nAucune partie à afficher.\n", numServeur);
         return;
     }
 
-    sendToMainServer(clt, "\n\tHistorique des parties :\n", numServeur);
-    sendToMainServer(clt, "| No. | Jeu                       | Adversaire               | Gagnant   \n", numServeur);
-    sendToMainServer(clt, "-------------------------------------------------------------------------\n", numServeur);
+    sendToMainServer(clt, "-\n\tHistorique des parties :\n", numServeur);
+    sendToMainServer(clt, "-| No. | Jeu                       | Adversaire               | Gagnant   \n", numServeur);
+    sendToMainServer(clt, "--------------------------------------------------------------------------\n", numServeur);
 
     for (int i = 0; i < session_count; i++) {
         char buffer[256];
-        snprintf(buffer, sizeof(buffer), "| %3d | %-25s | %-25s | ", i + 1, sessions[i].game, sessions[i].player2);
+        snprintf(buffer, sizeof(buffer), "-| %3d | %-25s | %-25s | ", i + 1, sessions[i].game, sessions[i].player2);
         sendToMainServer(clt, buffer, numServeur);
 
         if (sessions[i].winner == 0) {
-            snprintf(buffer, sizeof(buffer), "%-10s \n", sessions[i].me);
+            snprintf(buffer, sizeof(buffer), "-%-10s \n", sessions[i].me);
         } else if (sessions[i].winner == 1) {
-            snprintf(buffer, sizeof(buffer), "%-10s \n", sessions[i].player2);
+            snprintf(buffer, sizeof(buffer), "-%-10s \n", sessions[i].player2);
         }
         sendToMainServer(clt, buffer, numServeur);
     }
