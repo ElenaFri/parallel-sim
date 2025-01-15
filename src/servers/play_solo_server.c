@@ -47,11 +47,10 @@ void* handleSoloGameRequest(void* arg) {
 
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 4);
-
-        // Fin de l'opération
-        sendToMainServer(&globMem->clients[request.index_client], "fin", 4);
     }
-
+    // Fin de l'opération
+    sendToMainServer(&globMem->clients[request.index_client], "fin", 4);
+    
     fflush(stdout); 
     return NULL;
 }

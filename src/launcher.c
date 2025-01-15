@@ -69,7 +69,8 @@ void listOpponents() {
 void enterServer() 
 {
 	myself = malloc(sizeof(Player));
-    if (myself == NULL) {
+    if (myself == NULL) 
+    {
         fprintf(stderr, "Erreur d'allocation de mémoire pour 'myself'.\n");
         exit(-1);
     }

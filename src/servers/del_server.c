@@ -39,6 +39,8 @@ void* handleDeleteRequest(void* arg) {
         if (globMem->clients[request.index_client].code[i] == NULL) {
             snprintf(message, sizeof(message), "\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
             sendToMainServer(&globMem->clients[request.index_client], message, 3);
+
+            sendToMainServer(&globMem->clients[request.index_client], "fin", 3);
             fflush(stdout);
             return NULL;
         }
