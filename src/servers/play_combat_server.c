@@ -37,11 +37,11 @@ void* handleCombatRequest(void* arg) {
         int opponent = chooseOpponent(&globMem->clients[request.index_client], 5);
         initSession(&globMem->clients[request.index_client], 5, request.name, opponents[opponent]->name);
 
-        snprintf(message, sizeof(message), "entrer");
+        snprintf(message, sizeof(message), "Appuyer sur Entrez:\n");
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
         
-        fflush(stdout);
-        sleep(4); // Temporisation (à remplacer par un signal ou meilleure gestion)
+        //fflush(stdout);
+        sleep(2); // Temporisation (à remplacer par un signal ou meilleure gestion)
         
         obtainScore(&globMem->clients[request.index_client], 5);
         viewScore(&globMem->clients[request.index_client], 5);
