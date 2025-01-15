@@ -75,8 +75,6 @@ int main(int argc, char *argv[])
     // Lancer le serveur socket
     create_socket(port);
 
-    // Nettoyer
-    //freeAllSessions();
 
     return 0;
 }

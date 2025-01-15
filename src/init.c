@@ -27,12 +27,7 @@ void initGlobalMemory() {
     printf("\n\t[Je suis le serveur principal.\n\tJe suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");
 }
 
-// Afficher l'entête du menu
-void showPrompt() 
-{
-	enterServer();
-	printf("\tQue souhaitez-vous faire ?\n");
-}
+
 
 // Nettoie la mémoire partagée
 void clean() {
