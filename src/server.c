@@ -713,13 +713,13 @@ void printDownloadProgress(client *clt, int numServeur)
     int durationStep = durationTotal * 1000000 / steps; // durée d'un pas en microsecondes
 
 
-    sendToMainServer(clt, "\t[", numServeur); // Ajouter le crochet de début
+    sendToMainServer(clt, "-\t[", numServeur); // Ajouter le crochet de début
     for (int i = 0; i <= steps; i++) 
     {
-        sendToMainServer(clt, "#", numServeur); // Envoyer la barre mise à jour au client
+        sendToMainServer(clt, "-#", numServeur); // Envoyer la barre mise à jour au client
         usleep(durationStep); // Temporisation entre les étapes
     }
-    sendToMainServer(clt, "]\n", numServeur); 
+    sendToMainServer(clt, "-]\n", numServeur); 
 }
 
 
@@ -748,7 +748,7 @@ int downloadingGame(int index, char* newGame, int client_index, int numServer) {
 
         // Message de succès du téléchargement
         char message[BUFFER_SIZE];
-        snprintf(message, sizeof(message), "%s (%.2f MiO) téléchargé avec succès.", 
+        snprintf(message, sizeof(message), "-%s (%.2f MiO) téléchargé avec succès.\n", 
                  newGame, globMem->games[index].size);
         
         sendToMainServer(&globMem->clients[client_index], message, numServer);
