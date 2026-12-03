@@ -1,5 +1,7 @@
 #include <time.h>
+#include <signal.h>
 #include "init.h"
+#include "launcher.h"
 #include "server.h"
 
 /* games_sim v2.2
@@ -9,41 +11,22 @@
  * Utilise les pipes.
  */
 
-// Tue les traces de serveurs connus
-void stopZombies() {
-    const char *command = "pkill -f \"search_server|list_server|load_server|del_server|play_solo_server|play_combat_server\"";
-    int result = system(command);
-
-    if (result == -1) {
-        perror("pkill error");
-        return;
-    }
-
+// Le nettoyage sera effectué dans le flot principal, hors du gestionnaire de signal.
+static void termination_handler(int signum) {
+    (void)signum;
+    shutdownRequested = 1;
 }
 
-// Assure un nettoyage correct si CTRL + C
-void termination_handler(int signum) {
-	// Message personnalisé en fonction du signal envoyé
-    switch (signum) {
-        case SIGINT:
-            printf("\n\t[Arrêt par SIGINT (CTRL+C)]\n");
-            break;
-        case SIGTERM:
-            printf("\n\t[Arrêt par SIGTERM]\n");
-            break;
-        default:
-            printf("\n\t[Arrêt par signal %d]\n", signum);
-            break;
-    }
-    end();
-    stopZombies();
-    exit(0);
-}
-
-int main() {
+int main(void) {
 		// Préparer le terrain
-		stopZombies();
-		signal(SIGINT, termination_handler);
+		struct sigaction action = {0};
+		action.sa_handler = termination_handler;
+		sigemptyset(&action.sa_mask);
+		if (sigaction(SIGINT, &action, NULL) == -1) {
+			perror("Impossible d'installer le gestionnaire SIGINT");
+			return EXIT_FAILURE;
+		}
+		signal(SIGPIPE, SIG_IGN);
 
 		// Initialiser le générateur de nombres aléatoires
 		srand(time(NULL));
@@ -60,7 +43,7 @@ int main() {
 		// Jouer
 		menu();
 
-		// Nettoyer
+		// Nettoyer les sessions restantes après l'arrêt des serveurs.
 		freeAllSessions();
 
 		return 0;

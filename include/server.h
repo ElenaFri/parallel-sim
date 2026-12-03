@@ -10,7 +10,7 @@
 
 #define NUM_SERVERS 6
 
-extern int gamesDownloaded;
+extern volatile sig_atomic_t shutdownRequested;
 extern int pipeFds[NUM_SERVERS][2];
 extern pid_t serverPids[NUM_SERVERS];
 
@@ -29,6 +29,7 @@ void menu();
 void initRequest(int code, OpRequest* request);
 int executeRequest (OpRequest op);
 void end();
+void stopServers(void);
 
 // Opérations
 // Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès
@@ -39,7 +40,7 @@ float delGame(char* name);
 
 // Utilitaires
 void launchServers();
-int getGameIndex(char* name);
+int getGameIndex(const char* name);
 void viewMenu();
 void printDownloadProgress();
 int downloadingGame(int index, char* newGame);

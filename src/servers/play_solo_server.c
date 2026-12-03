@@ -1,65 +1,72 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/shm.h>
+#include <time.h>
+#include <unistd.h>
 
-#include "launcher.h"
-#include "server.h"
 #include "game.h"
 #include "init.h"
+#include "io.h"
+#include "launcher.h"
+#include "server.h"
 
-int main() {
-    // Récupérer la variable d'environnement pour la mémoire partagée
-    char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
-        fprintf(stderr, "ID de mémoire partagée introuvable dans la variable d'environnement.\n");
+int main(void) {
+    char* shmIdString = getenv("SHM_ID");
+    if (shmIdString == NULL) {
+        fprintf(stderr, "ID de mémoire partagée introuvable dans SHM_ID.\n");
         return EXIT_FAILURE;
     }
 
-    int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher la mémoire partagée
-    if (globMem == (Memory *)-1) {
-        perror("erreur de shmat");
+    globMem = shmat(atoi(shmIdString), NULL, 0);
+    if (globMem == (Memory*)-1) {
+        perror("Erreur de shmat");
         return EXIT_FAILURE;
     }
-    
-    // Boucle principale
+
     OpRequest request;
-    memset(&request, 0, sizeof(OpRequest));
-    while (1) {
-        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecturee dans le pipe");
+    for (;;) {
+        int readResult = read_all(STDIN_FILENO, &request, sizeof(request));
+        if (readResult == 0) {
             break;
         }
-
-        if (request.code == 5) { // Jouer contre l'ordinateur
-			printf("\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
-			
-			srand(time(NULL));
-
-			// Jeu
-			printf("\n========%s : MODE SOLO\n", request.name);
-			initSession(request.name, NULL);
-			for (int i = 0; i < 20; i++) {
-				fflush(stdout);
-				sleep(1); // 20 secondes au total, comme demandé par le CdC
-				printf(".");
-			}
-			printf("\n");
-			obtainScore();
-			viewScore();
-			
-			printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-			
-			// Afficher le menu
-			viewMenu();
-			printf("\r\t");
-			fflush(stdout);
+        if (readResult < 0) {
+            perror("Erreur de lecture du pipe");
+            break;
         }
-    }
-	// Détacher de la mémoire partagée avant de quitter
-    shmdt(globMem);
+        if (request.code != 5) {
+            continue;
+        }
 
+        int gameIndex = getGameIndex(request.name);
+        if (gameIndex < 0 || globMem->games[gameIndex].code[0] == '\0') {
+            printf("\tLe jeu %s est introuvable ou n'est pas téléchargé.\n", request.name);
+            continue;
+        }
+
+        printf("\n\t[Serveur de lancement solo : %s contre l'ordinateur.]\n", request.name);
+        srand((unsigned int)time(NULL));
+        int previousSessionCount = session_count;
+        initSession(request.name, NULL);
+        if (session_count == previousSessionCount) {
+            continue;
+        }
+
+        printf("\n========%s : MODE SOLO\n", request.name);
+        for (int i = 0; i < 20; i++) {
+            fflush(stdout);
+            sleep(1);
+            printf(".");
+        }
+        printf("\n");
+        obtainScore();
+        viewScore();
+
+        printf("\n\t[Le serveur de lancement solo reste en standby.]\n");
+        viewMenu();
+        printf("\r\t");
+        fflush(stdout);
+    }
+
+    shmdt(globMem);
     return EXIT_SUCCESS;
 }

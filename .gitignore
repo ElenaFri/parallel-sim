@@ -2,6 +2,7 @@
 *.out
 *.so
 *.a
+/obj/
 *.swp
 *.swo
 *~
@@ -12,3 +13,7 @@ load_server
 del_server
 play_solo_server
 play_combat_server
+tests/test_game
+tests/test_input
+tests/test_io
+execution_times.csv

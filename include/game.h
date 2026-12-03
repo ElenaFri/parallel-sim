@@ -5,13 +5,14 @@
 #include <string.h>
 
 #define GAMES_NB 20
+#define GAME_CODE_MAX_SIZE 1001
 
 extern int gamesOnServer;
 
 /* Structures */
 typedef struct {
 	char name[25];
-	char* code; // NULL si le jeu n'a pas encore été téléchargé
+	char code[GAME_CODE_MAX_SIZE]; // vide si le jeu n'a pas encore été téléchargé
 	float size;
 } Game;
 
@@ -32,11 +33,14 @@ typedef struct {
 
 /* Fonctions */
 // Initialisation & libération de la mémoire
-void initGame(char* name, Game* game);
+void initGame(const char* name, Game* game);
 void freeGame(Game* game);
 // Remplissage & libération de la base de données
-void addGame(char* name, Memory* mem);
+int addGame(const char* name, Memory* mem);
 void populate(Memory* mem);
 void freeMemory(Memory* mem);
 // Convertit les statuts (numériques) en chaîne de caractères
 const char* statusToString(Status status);
+int setGameDownloaded(Game* game, Status* status);
+int clearGameDownload(Game* game, Status* status);
+int gameNameFromUrl(const char* url, char* name, size_t name_capacity);

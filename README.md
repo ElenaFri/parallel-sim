@@ -17,6 +17,17 @@
 
 La parallélisation pour **v2.2** se fait avec des pipes.
 
+## Validation
+
+Compiler le projet et exécuter les tests automatisés avec :
+
+```sh
+make test
+make all
+```
+
+Le workflow GitHub Actions exécute ces deux étapes à chaque push et pull request.
+
 ## Contrôles
 
 La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.

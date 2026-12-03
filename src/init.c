@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <sys/shm.h>
 #include <sys/ipc.h>
+#include <string.h>
 #include "init.h"
+#include "launcher.h"
 
 Memory* globMem; // Une variable globale, pour ne pas avoir à la passer partout en paramètre
 int shmid; // variable globale pour la mémoire partagée
@@ -21,6 +23,9 @@ void initGlobalMemory() {
         perror("Error in shmat");
         exit(EXIT_FAILURE);
     }
+
+    // shmget ne garantit pas que la mémoire retournée soit initialisée.
+    memset(globMem, 0, sizeof(*globMem));
 
     // Remplir la BDD
     populate(globMem);

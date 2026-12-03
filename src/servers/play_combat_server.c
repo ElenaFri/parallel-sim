@@ -1,63 +1,79 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/shm.h>
+#include <time.h>
+#include <unistd.h>
 
-#include "launcher.h"
-#include "server.h"
 #include "game.h"
 #include "init.h"
+#include "io.h"
+#include "launcher.h"
+#include "server.h"
 
-int main() {
-    // Récupérer la variable d'environnement pour la mémoire partagée
-    char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
-        fprintf(stderr, "ID de mémoire partagée introuvable dans la variable d'environnement.\n");
+int main(void) {
+    char* shmIdString = getenv("SHM_ID");
+    if (shmIdString == NULL) {
+        fprintf(stderr, "ID de mémoire partagée introuvable dans SHM_ID.\n");
         return EXIT_FAILURE;
     }
 
-    int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher la mémoire partagée
-    if (globMem == (Memory *)-1) {
-        perror("erreur de shmat");
+    globMem = shmat(atoi(shmIdString), NULL, 0);
+    if (globMem == (Memory*)-1) {
+        perror("Erreur de shmat");
         return EXIT_FAILURE;
     }
-    
-    // Boucle principale
+
     OpRequest request;
-    memset(&request, 0, sizeof(OpRequest));
-    while (1) {
-        // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
-            perror("Erreur lors de la lecture dans le pipe");
+    for (;;) {
+        int readResult = read_all(STDIN_FILENO, &request, sizeof(request));
+        if (readResult == 0) {
             break;
         }
-
-        if (request.code == 6) { // Jouer contre un autre joueur sur le serveur
-            printf("\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
-            
-            srand(time(NULL));
-            printf("\n========%s : MODE COMBAT\n", request.name);
-            initOpponents(); // Initialisation des adversaires...
-            int opponent = chooseOpponent();
-            initSession(request.name, opponents[opponent]->name);
-            
-            printf("Appuyez sur 'Entrée' pour connaître le résultat.");
-            obtainScore();
-            fflush(stdout);
-            sleep(4); // on triche... à remplacer par un signal ?
-            viewScore();
-            
-            printf("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
-            
-            // Afficher le menu
-			viewMenu();
-			printf("\r\t");
-			fflush(stdout);
+        if (readResult < 0) {
+            perror("Erreur de lecture du pipe");
+            break;
         }
-    }
-    // Détacher de la mémoire partagée avant de quitter
-    shmdt(globMem);
+        if (request.code != 6) {
+            continue;
+        }
 
-    return EXIT_SUCCESS;	
+        int gameIndex = getGameIndex(request.name);
+        if (gameIndex < 0 || globMem->games[gameIndex].code[0] == '\0') {
+            printf("\tLe jeu %s est introuvable ou n'est pas téléchargé.\n", request.name);
+            continue;
+        }
+
+        printf("\n\t[Serveur de lancement combat : %s contre un autre joueur.]\n", request.name);
+        srand((unsigned int)time(NULL));
+        initOpponents();
+        int opponent = chooseOpponent();
+        if (opponent < 0 || opponents == NULL || opponents[opponent] == NULL) {
+            fprintf(stderr, "Impossible de choisir un adversaire.\n");
+            opponentsQuit();
+            continue;
+        }
+        int previousSessionCount = session_count;
+        initSession(request.name, opponents[opponent]->name);
+        if (session_count == previousSessionCount) {
+            opponentsQuit();
+            continue;
+        }
+
+        printf("\n========%s : MODE COMBAT\n", request.name);
+        printf("Appuyez sur 'Entrée' pour connaître le résultat.\n");
+        obtainScore();
+        fflush(stdout);
+        sleep(4);
+        viewScore();
+
+        opponentsQuit();
+        printf("\n\t[Le serveur de lancement combat reste en standby.]\n");
+        viewMenu();
+        printf("\r\t");
+        fflush(stdout);
+    }
+
+    opponentsQuit();
+    shmdt(globMem);
+    return EXIT_SUCCESS;
 }
