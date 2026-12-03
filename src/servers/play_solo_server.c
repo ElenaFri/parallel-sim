@@ -4,14 +4,15 @@
 #include <sys/shm.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <time.h>
 
 #include "launcher.h"
 #include "server.h"
 #include "game.h"
 #include "init.h"
+#include "protocol.h"
 
 
-extern int gamesDownloaded;
 
 // Structure pour passer la requête à un thread
 typedef struct {
@@ -29,20 +30,22 @@ void* handleSoloGameRequest(void* arg) {
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux en mode solo.\n\t Vous allez jouer à %s contre l'ordinateur.]\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 4);
         
-        srand(time(NULL));
 
         // Initialisation du jeu
         snprintf(message, sizeof(message), "\n========%s : MODE SOLO\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 4);
         
-        initSession(&globMem->clients[request.index_client], 4, request.name, NULL);
+        if (initSession(&globMem->clients[request.index_client], 4, request.name, NULL) != 0) {
+            sendToMainServer(&globMem->clients[request.index_client], "fin", 4);
+            return NULL;
+        }
         for (int i = 0; i < 20; i++) {
             fflush(stdout);
             sleep(1); // 20 secondes au total, comme demandé par le CdC
             printf(".");
         }
         printf("\n");
-        obtainScore();
+        obtainScore(&globMem->clients[request.index_client]);
         viewScore(&globMem->clients[request.index_client], 4);
 
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
@@ -57,6 +60,7 @@ void* handleSoloGameRequest(void* arg) {
 
 
 int main() {
+    srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -77,7 +81,7 @@ int main() {
 
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+        if (read_full(STDIN_FILENO, &request, sizeof(request)) != 1) {
             perror("Erreur lors de la lecture dans le pipe");
             break;
         }

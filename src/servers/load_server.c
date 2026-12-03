@@ -8,6 +8,7 @@
 #include "server.h"
 #include "game.h"
 #include "init.h"
+#include "protocol.h"
 
 
 // Structure pour passer la requête à un thread
@@ -32,51 +33,32 @@ void* handleRequest(void* arg) {
         sendToMainServer(&globMem->clients[request.index_client], message, 2);
         
         // Télécharger le jeu
-        if (request.url != NULL) {
-            // Extraire le nom du jeu
-            char newGame[25]; // tampon pour le nom du nouveau jeu
-            char* start = strstr(request.url, "://"); // trouver "://"
-            char* end = strchr(request.url, '.'); // trouver le premier point
-
-            if (start != NULL) {
-                start += 3; // Passer "://"
-                
-                size_t length;
-                if (end != NULL) {
-                    // Si le point existe
-                    length = end - start;
-                } else {
-                    // S'il n'y a pas de point, aller jusqu'à la fin de la chaîne
-                    length = strlen(start);
-                }
-
-                // Pour éviter l'overflow
-                if (length >= sizeof(newGame)) {
-                    length = sizeof(newGame) - 1;
-                }
-
-                strncpy(newGame, start, length);
-                newGame[length] = '\0';
-                newGame[0] = toupper(newGame[0]); // mettre la première lettre en majuscule
-            } else {
-                snprintf(message, sizeof(message), "URL invalide.\n");
-                sendToMainServer(&globMem->clients[request.index_client], message, 2);
-                fflush(stdout);
+        if (request.url[0] != '\0') {
+            char newGame[25];
+            if (gameNameFromUrl(request.url, newGame, sizeof(newGame)) != 0) {
+                sendToMainServer(&globMem->clients[request.index_client], "URL invalide.\n", 2);
+                sendToMainServer(&globMem->clients[request.index_client], "fin", 2);
                 return NULL;
             }
 
             snprintf(message, sizeof(message), "\n\tUn nouveau jeu, %s sera téléchargé depuis %s.\n", newGame, request.url);
             sendToMainServer(&globMem->clients[request.index_client], message, 2);
-            
-            addGame(newGame, globMem);
-            int i = getGameIndex(newGame);
-            downloadingGame(i, newGame, request.index_client, 2);
-            globMem->clients[request.index_client].gameStatuses[i] = OP_READY;
-            
-            snprintf(message, sizeof(message), "\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n");
-            sendToMainServer(&globMem->clients[request.index_client], message, 2);
 
-			// Fin de l'opération
+            static pthread_mutex_t catalog_mutex = PTHREAD_MUTEX_INITIALIZER;
+            pthread_mutex_lock(&catalog_mutex);
+            int game_index = addGame(newGame, globMem);
+            pthread_mutex_unlock(&catalog_mutex);
+            if (game_index < 0) {
+                sendToMainServer(&globMem->clients[request.index_client], "Impossible d'ajouter le jeu : catalogue plein.\n", 2);
+                sendToMainServer(&globMem->clients[request.index_client], "fin", 2);
+                return NULL;
+            }
+
+            if (downloadingGame(game_index, newGame, request.index_client, 2) != 0) {
+                sendToMainServer(&globMem->clients[request.index_client], "Échec du téléchargement.\n", 2);
+            }
+            sendToMainServer(&globMem->clients[request.index_client],
+                "\n\t[Je suis le serveur de chargement, j'ai terminé mais je reste en standby.]\n", 2);
             sendToMainServer(&globMem->clients[request.index_client], "fin", 2);
         }
     }
@@ -107,7 +89,7 @@ int main() {
 
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+        if (read_full(STDIN_FILENO, &request, sizeof(request)) != 1) {
             perror("Erreur lors de la lecture dans le pipe");
             break;
         }

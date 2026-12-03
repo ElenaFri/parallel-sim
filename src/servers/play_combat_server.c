@@ -4,14 +4,15 @@
 #include <sys/shm.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <time.h>
 
 #include "launcher.h"
 #include "server.h"
 #include "game.h"
 #include "init.h"
+#include "protocol.h"
 
 
-extern int gamesDownloaded;
 
 // Structure pour passer la requête à un thread
 typedef struct {
@@ -29,21 +30,23 @@ void* handleCombatRequest(void* arg) {
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux en mode combat.\n\t Vous allez jouer à %s contre un autre joueur.]\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
 
-        srand(time(NULL));
+
         snprintf(message, sizeof(message), "\n========%s : MODE COMBAT\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 5);
 
-        initOpponents(&globMem->clients[request.index_client], 5); // Initialisation des adversaires...
-        int opponent = chooseOpponent(&globMem->clients[request.index_client], 5);
-        initSession(&globMem->clients[request.index_client], 5, request.name, opponents[opponent]->name);
+        char opponent[25];
+        if (chooseOpponent(&globMem->clients[request.index_client], 5, opponent, sizeof(opponent)) < 0 ||
+            initSession(&globMem->clients[request.index_client], 5, request.name, opponent) != 0) {
+            sendToMainServer(&globMem->clients[request.index_client], "fin", 5);
+            return NULL;
+        }
 
-        snprintf(message, sizeof(message), "Appuyer sur Entrez:\n");
-        sendToMainServer(&globMem->clients[request.index_client], message, 5);
+        sendToMainServer(&globMem->clients[request.index_client], "entrer", 5);
         
         //fflush(stdout);
         sleep(2); // Temporisation (à remplacer par un signal ou meilleure gestion)
         
-        obtainScore(&globMem->clients[request.index_client], 5);
+        obtainScore(&globMem->clients[request.index_client]);
         viewScore(&globMem->clients[request.index_client], 5);
 
         snprintf(message, sizeof(message), "\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");
@@ -59,6 +62,7 @@ void* handleCombatRequest(void* arg) {
 
 
 int main() {
+    srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
     // Récupérer la variable d'environnement pour la mémoire partagée
     char* shm_id_str = getenv("SHM_ID");
     if (shm_id_str == NULL) {
@@ -79,7 +83,7 @@ int main() {
 
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+        if (read_full(STDIN_FILENO, &request, sizeof(request)) != 1) {
             perror("Erreur lors de la lecture dans le pipe");
             break;
         }

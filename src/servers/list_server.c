@@ -8,6 +8,7 @@
 #include "server.h"
 #include "game.h"
 #include "init.h"
+#include "protocol.h"
 
 // Structure pour passer les données au thread
 typedef struct {
@@ -87,7 +88,7 @@ int main() {
     memset(&request, 0, sizeof(OpRequest));
     while (1) {
         // Lire dans l'entrée standard (i.e., un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+        if (read_full(STDIN_FILENO, &request, sizeof(request)) != 1) {
             perror("Erreur lors de la lecture dans le pipe");
             break;
         }

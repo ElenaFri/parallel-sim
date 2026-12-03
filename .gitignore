@@ -1,4 +1,5 @@
 *.o
+*.d
 *.out
 *.so
 *.a
@@ -12,3 +13,8 @@ load_server
 del_server
 play_solo_server
 play_combat_server
+client_sim
+tests/test_game
+tests/test_protocol
+tests/test_launcher
+execution_times.csv

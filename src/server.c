@@ -1,8 +1,11 @@
 #include "init.h"
 #include "server.h"
+#include "launcher.h"
+#include "protocol.h"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <string.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -10,11 +13,76 @@
 #include <unistd.h>  // pour close
 
 
-int server_socket;
+int server_socket = -1;
+volatile sig_atomic_t shutdown_requested = 0;
 int clientConnected = 0;
 client clients[NBCLIENT];
-int gamesDownloaded = 0;
+static pthread_mutex_t client_slots_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int client_slot_used[NBCLIENT];
 
+typedef struct {
+    int socket;
+    int index;
+} ClientContext;
+
+static ssize_t receive_client_input(int sock, char* buffer, size_t capacity) {
+    uint8_t type;
+    size_t length;
+    int result = receive_client_message(sock, &type, buffer, capacity, &length);
+    if (result <= 0) {
+        return result;
+    }
+    if (type != 0) {
+        errno = EPROTO;
+        return -1;
+    }
+    return length == 0 ? 1 : (ssize_t)length;
+}
+
+
+static void release_client(int sock, int index, int reusable) {
+    if (sock >= 0) {
+        close(sock);
+    }
+    if (index < 0 || index >= NBCLIENT) {
+        return;
+    }
+
+    if (globMem != NULL) {
+        globMem->clients[index].sock = -1;
+        if (reusable) {
+            globMem->clients[index].pseudo[0] = '\0';
+            memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code));
+            freeAllSessions(&globMem->clients[index]);
+            for (int i = 0; i < GAMES_NB; i++) {
+                globMem->clients[index].gameStatuses[i] = OP_UNAVAILABLE;
+            }
+        }
+    }
+
+    pthread_mutex_lock(&client_slots_mutex);
+    if (clientConnected > 0) {
+        clientConnected--;
+    }
+    if (reusable) {
+        client_slot_used[index] = 0;
+    }
+    pthread_mutex_unlock(&client_slots_mutex);
+}
+
+static int reserve_client_slot(void) {
+    pthread_mutex_lock(&client_slots_mutex);
+    for (int i = 0; i < NBCLIENT; i++) {
+        if (!client_slot_used[i]) {
+            client_slot_used[i] = 1;
+            clientConnected++;
+            pthread_mutex_unlock(&client_slots_mutex);
+            return i;
+        }
+    }
+    pthread_mutex_unlock(&client_slots_mutex);
+    return -1;
+}
 pid_t serverPids[NUM_SERVERS]; // pour garder la trace des PIDs des serveurs
 int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture, Permet d'envoyer des requêtes au serveur dédié
 
@@ -25,15 +93,18 @@ int pipeFds[NUM_SERVERS][2]; // [0] pour lecture, [1] pour écriture, Permet d'e
 int create_socket(int port) 
 {
     int client_socket;
-    struct sockaddr_in server_addr, client_addr;
+    struct sockaddr_in server_addr = {0}, client_addr;
     socklen_t client_addr_size = sizeof(client_addr);
 
     // Créer un socket
     server_socket = socket(AF_INET, SOCK_STREAM, 0);
     if (server_socket == -1) {
         perror("Erreur lors de la création du socket");
-        exit(EXIT_FAILURE);
+        return -1;
     }
+
+    int reuse_address = 1;
+    setsockopt(server_socket, SOL_SOCKET, SO_REUSEADDR, &reuse_address, sizeof(reuse_address));
 
     // Configurer l'adresse du serveur
     server_addr.sin_family = AF_INET;
@@ -44,14 +115,16 @@ int create_socket(int port)
     if (bind(server_socket, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1) {
         perror("Erreur lors de la liaison (bind)");
         close(server_socket);
-        exit(EXIT_FAILURE);
+        server_socket = -1;
+        return -1;
     }
 
     // Mettre le socket en mode écoute
     if (listen(server_socket, NBCLIENT) == -1) {
         perror("Erreur lors de la mise en écoute (listen)");
         close(server_socket);
-        exit(EXIT_FAILURE);
+        server_socket = -1;
+        return -1;
     }
 
     printf("Serveur en écoute sur le port %d...\n", port);
@@ -61,8 +134,13 @@ int create_socket(int port)
     {
         // Accepte une connexion quand on en recoit
         client_socket = accept(server_socket, (struct sockaddr *)&client_addr, &client_addr_size);
-        if (client_socket == -1) 
-        {
+        if (client_socket == -1) {
+            if (errno == EINTR && shutdown_requested) {
+                break;
+            }
+            if (errno == EINTR) {
+                continue;
+            }
             perror("Erreur lors de l'acceptation de la connexion");
             continue;
         }
@@ -71,316 +149,200 @@ int create_socket(int port)
         printf("Connexion acceptée de %s:%d\n",
                inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
 
-        // Créer un thread pour gérer le client
-        pthread_t client_thread;
-        int sock = client_socket;
-        if (pthread_create(&client_thread, NULL, handle_client, (void *)&sock) != 0) 
-        {
-
-            perror("Erreur lors de la création du thread");
+        ClientContext *context = malloc(sizeof(*context));
+        if (context == NULL) {
+            perror("Erreur d'allocation pour le client");
             close(client_socket);
             continue;
         }
+
+        int slot = reserve_client_slot();
+        if (slot < 0) {
+            free(context);
+            close(client_socket);
+            fprintf(stderr, "Limite de %d clients atteinte.\n", NBCLIENT);
+            continue;
+        }
+        context->socket = client_socket;
+        context->index = slot;
+
+        pthread_t client_thread;
+        if (pthread_create(&client_thread, NULL, handle_client, context) != 0) {
+            perror("Erreur lors de la création du thread");
+            release_client(client_socket, slot, 1);
+            free(context);
+            continue;
+        }
+        pthread_detach(client_thread);
     }
 
-    close(server_socket); // Fermer le socket du serveur
+    if (server_socket >= 0) {
+        close(server_socket);
+        server_socket = -1;
+    }
     return 0;
 }
 
 
 
 // Thread pour gérer la communication avec un client
-void *handle_client(void *client_socket) 
-{
-    // Stockage des infos du nouveau client
-    clientConnected++;
-    int index = clientConnected-1;
-    // On cast le numéro de socket du nouveau client
-    int sock = *(int *)client_socket;
-    printf("Client connecté sur le socket %d\n", sock);
-    globMem->clients[index].sock = sock; 
+static int is_valid_url(const char *url) {
+    const char *host = NULL;
+    if (strncmp(url, "http://", 7) == 0) {
+        host = url + 7;
+    } else if (strncmp(url, "https://", 8) == 0) {
+        host = url + 8;
+    } else if (strncmp(url, "ftp://", 6) == 0) {
+        host = url + 6;
+    } else if (strncmp(url, "www.", 4) == 0) {
+        host = url + 4;
+    }
+    return host != NULL && host[0] != '\0' && host[0] != '/' && host[0] != '?' && host[0] != '#';
+}
 
-    // Initialisation des codes et des statuts du client
-    memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code)); // Initialise les codes à NULL
+static int parse_menu_choice(const char *input, int *choice) {
+    char *end;
+    errno = 0;
+    long value = strtol(input, &end, 10);
+    while (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n') {
+        end++;
+    }
+    if (input == end || errno != 0 || *end != '\0' || value < 1 || value > 7) {
+        return -1;
+    }
+    *choice = (int)value;
+    return 0;
+}
+
+void *handle_client(void *client_socket) {
+    ClientContext *context = client_socket;
+    int sock = context->socket;
+    int index = context->index;
+    int reusable = 1;
+    free(context);
+
+    printf("Client connecté sur le socket %d\n", sock);
+    globMem->clients[index].sock = sock;
+    memset(globMem->clients[index].code, 0, sizeof(globMem->clients[index].code));
+    freeAllSessions(&globMem->clients[index]);
     for (int i = 0; i < GAMES_NB; i++) {
-        globMem->clients[index].gameStatuses[i] = OP_UNAVAILABLE; // Initialise les statuts à OP_UNAVAILABLE
+        globMem->clients[index].gameStatuses[i] = OP_UNAVAILABLE;
     }
 
-
-
-
-    char buffer[BUFFER_SIZE]; // Structure pour envoyer des réponses
-    ssize_t bytesRead;
-
-
-    // Envoyer un message de confirmation
-    strncpy(buffer, "***Confirmation***", sizeof(buffer) - 1);
-    buffer[sizeof(buffer) - 1] = '\0';
-    if (send(sock, buffer, strlen(buffer), 0) < 0) 
-    {
+    char buffer[BUFFER_SIZE];
+    if (send_client_message(sock, 2, "***Confirmation***") < 0) {
         perror("Erreur lors de l'écriture au client");
+        release_client(sock, index, 1);
         return NULL;
     }
-    printf("Message de confirmation envoyé\n");
 
-    // Attendre le pseudo envoyé par le client
-    bytesRead = recv(sock, buffer, BUFFER_SIZE - 1, 0); // BUFFER_SIZE - 1 pour laisser de la place pour '\0'
-    if (bytesRead > 0) 
-    {
-        buffer[bytesRead] = '\0'; // Assurer une chaîne terminée
-        snprintf(globMem->clients[index].pseudo, sizeof(globMem->clients[index].pseudo), "%s", buffer);
-        printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
+    if (receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+        release_client(sock, index, 1);
+        return NULL;
     }
-    else if (bytesRead == 0) 
-    {
-        printf("Le client %d a fermé la connexion.\n", sock);
+    if (strlen(buffer) >= sizeof(globMem->clients[index].pseudo)) {
+        send_client_message(sock, 2, "Pseudo trop long (25 caractères maximum).\n");
+        release_client(sock, index, 1);
+        return NULL;
     }
-    else 
-    {
-        perror("Erreur lors de la réception du pseudo");
-    }
+    memcpy(globMem->clients[index].pseudo, buffer, strlen(buffer) + 1);
+    printf("Reçu du client %d le pseudo : %s\n", sock, buffer);
 
-
-
-    int code; // Code des requêtes
-    // Communique avec le client jusqu'à ce qu'il se déconnecte
-    prompt:
-    while (1) 
-    {
-        
-        // Charger le menu dans le buffer
-        buffer[0] = 1; // code de la réponse
-        strncpy(buffer + 1, getViewMenu(), sizeof(buffer) - 2);
-        buffer[sizeof(buffer) - 1] = '\0';
-
-        // Envoyer le menu au client
-        if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-        {
+    while (1) {
+        if (send_client_message(sock, 1, getViewMenu()) < 0) {
             perror("Erreur lors de l'écriture au client");
             break;
         }
 
-        // Lire la réponse du client (qui doit être une requête entre 1 et 7)
-        if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
-        {
-                buffer[bytesRead] = '\0';
-                printf("Reçu du client %d la requête: %s\n", sock, buffer);
-        }
-        else if (bytesRead == 0)
-        {
-            printf("Client déconnecté sur le socket %d\n", sock);
-        }   
-        else if (bytesRead < 0) 
-        {
-            perror("Erreur de lecture depuis le client");
+        if (receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+            break;
         }
 
-        code = atoi(buffer);
-
-        // Si on décide de quitter
-        if (code == 7)
-        {
-            end();
-            return NULL;
+        int code;
+        if (parse_menu_choice(buffer, &code) != 0) {
+            send_client_message(sock, 2, "Veuillez saisir un chiffre entre 1 et 7 !\n");
+            continue;
+        }
+        if (code == 7) {
+            send_client_message(sock, 2, "Au revoir !\n");
+            break;
         }
 
-        // Initialisation de la demande
-        char* name = malloc(25 * sizeof(char));
-        char* url = calloc(200, sizeof(char));
-        OpRequest request;
-        initRequest(code, &request, index); // Dans tous les cas, il faut passer le code de l'opération
+        OpRequest request = {0};
+        initRequest(code, &request, index);
 
-        // Vérifications
-        if (!(code >=0 && code <=7)) 
-        {
-            buffer[0] = 2; // Code du message
-            snprintf(buffer + 1, sizeof(buffer) - 1, "\tVeuillez saisir un chiffre entre 1 et 7 !\n=> ");
-            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-            {
-                perror("Erreur lors de l'écriture au client");
-                return NULL;
-            }
-            free(name);
-            free(url);
-            goto prompt;
-        } 
-        else if (code == 3)
-        {
-                fetch_url: ;
-                char url [256];
-                // Demander au client de saisir un url
-                buffer[0] = 1; // Code du message
-                snprintf(buffer + 1, sizeof(buffer) - 1, "\n\tVeuillez saisir le lien de téléchargement :\n=> ");
-                if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-                {
-                    perror("Erreur lors de l'écriture au client");
-                    return NULL;
+        if (code == 3) {
+            while (1) {
+                if (send_client_message(sock, 1, "\n\tVeuillez saisir le lien de téléchargement :\n=> ") < 0 ||
+                    receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+                    goto client_done;
+                }
+                if (strlen(buffer) < sizeof(request.url) && is_valid_url(buffer)) {
+                    memcpy(request.url, buffer, strlen(buffer) + 1);
+                    break;
                 }
 
-                // Recevoir l'url saisie
-                if ((bytesRead = recv(sock, url, sizeof(url) - 1, 0)) > 0)
-                {
-                        buffer[bytesRead] = '\0';
+                if (send_client_message(sock, 1,
+                    "URL incorrecte. Tapez 'u' pour réessayer ou 'm' pour revenir au menu :\n=> ") < 0 ||
+                    receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+                    goto client_done;
                 }
-                else if (bytesRead == 0)
-                {
-                    printf("Client déconnecté sur le socket %d\n", sock);
-                }   
-                else if (bytesRead < 0) 
-                {
-                    perror("Erreur de lecture depuis le client");
+                if (buffer[0] == 'm' || buffer[0] == 'M') {
+                    goto next_prompt;
                 }
+            }
+        } else if (code == 1 || code == 4 || code == 5 || code == 6) {
+            if (send_client_message(sock, 1, "\n\tVeuillez saisir le nom du jeu :\n=> ") < 0 ||
+                receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+                goto client_done;
+            }
+            if (strlen(buffer) >= sizeof(request.name)) {
+                send_client_message(sock, 2, "Nom de jeu trop long (24 caractères maximum).\n");
+                continue;
+            }
+            memcpy(request.name, buffer, strlen(buffer) + 1);
 
-                // Vérifier l'URL (a minima dans cette version)
-                if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0 && strncmp(url, "www.", 4) != 0 && strncmp(url, "ftp://", 6) != 0) 
-                {
-                        char c = 'u';
-                        // Demander au client de saisir un charactère 'u' ou 'm'
-                        buffer[0] = 1; // Code du message
-                        snprintf(buffer + 1, sizeof(buffer) - 1, "\tURL incorrect. Pour saisir un nouveau URL, tapez 'u' ; si vous renoncez, taper 'm' pour retourner dans le menu :\n=> ");
-                        if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-                        {
-                            perror("Erreur lors de l'écriture au client");
-                            return NULL;
-                        }
-
-                        // Recevoir le charactère saisie
-                        if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
-                        {
-                                c = buffer[0];
-                        }
-                        else if (bytesRead == 0)
-                        {
-                            printf("Client déconnecté sur le socket %d\n", sock);
-                        }   
-                        else if (bytesRead < 0) 
-                        {
-                            perror("Erreur de lecture depuis le client");
-                        }
-
-                        if(c == 'm' || c == 'M') 
-                        {
-                                goto prompt;
-                        } else {
-                                goto fetch_url;
-                        }
-                } 
-                else 
-                {
-                        strncpy(request.url, url, sizeof(request.url) - 1);
-                        request.url[sizeof(request.url) - 1] = '\0';
+            if (code == 5 || code == 6) {
+                int game_index = getGameIndex(request.name);
+                if (game_index < 0) {
+                    send_client_message(sock, 2, "Ce jeu ne figure pas dans notre base de données.\n");
+                    continue;
                 }
-        } 
-        else if (code == 1 || code == 4 || code == 5 || code == 6) 
-        { 
-            // Pour la plupart des actions, on a besoin du nom du jeu
-
-            // Demander au client de saisir un nom de jeu
-            buffer[0] = 1; // Code du message
-            snprintf(buffer + 1, sizeof(buffer) - 1, "\n\tVeuillez saisir le nom du jeu :\n=> ");
-            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-            {
-                perror("Erreur lors de l'écriture au client");
-                break;
-            }
-
-            // Lire le nom saisie par le client
-            if ((bytesRead = recv(sock, name, sizeof(name) - 1, 0)) > 0)
-            {
-                    buffer[bytesRead] = '\0';
-            }
-            else if (bytesRead == 0)
-            {
-                printf("Client déconnecté sur le socket %d\n", sock);
-            }   
-            else if (bytesRead < 0) 
-            {
-                perror("Erreur de lecture depuis le client");
-            }
-
-
-            // Vérification lier au nom du jeu
-            snprintf(request.name, sizeof(request.name), "%s", name);
-            if (code == 5 || code == 6) 
-            { 
-                // S'il faut lancer le jeu, s'assurer qu'il a été téléchargé
-                int index = getGameIndex(name);
-                if (globMem->clients[index].code[index] == NULL) 
-                {
-                    // Demander au client s'il veut télécharger le jeu
-                    buffer[0] = 1; // Code du message
-                    snprintf(buffer + 1, sizeof(buffer) - 1, "\tLe jeu %s n'a pas encore été téléchargé et ne peut pas être lancé.\n\tVoulez-vous le télécharger ? o/n\n=> ", name);
-                    if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-                    {
-                        perror("Erreur lors de l'écriture au client");
-                        return NULL;
+                if (globMem->clients[index].gameStatuses[game_index] != OP_READY) {
+                    char prompt[BUFFER_SIZE];
+                    snprintf(prompt, sizeof(prompt),
+                        "Le jeu %s n'a pas encore été téléchargé. Voulez-vous le télécharger ? o/n\n=> ",
+                        request.name);
+                    if (send_client_message(sock, 1, prompt) < 0 ||
+                        receive_client_input(sock, buffer, sizeof(buffer)) <= 0) {
+                        goto client_done;
                     }
-
-                    // Recevoir sa réponse (oui ou non)
-                    char resp = 'n';
-                    if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
-                    {
-                            resp = buffer[0];
+                    if (buffer[0] != 'o' && buffer[0] != 'O') {
+                        send_client_message(sock, 2, "Dans ce cas, choisissez autre chose.\n");
+                        continue;
                     }
-                    else if (bytesRead == 0)
-                    {
-                        printf("Client déconnecté sur le socket %d\n", sock);
-                    }   
-                    else if (bytesRead < 0) 
-                    {
-                        perror("Erreur de lecture depuis le client");
+                    if (markGameDownloaded(&globMem->clients[index], game_index,
+                                          &globMem->games[game_index]) != 0) {
+                        send_client_message(sock, 2, "Impossible de télécharger ce jeu.\n");
+                        continue;
                     }
-
-                    if(resp == 'o' || resp == 'O') 
-                    {
-                            // Informer le client que le jeu vas être télécharger
-                            buffer[0] = 2; // Code du message
-                            snprintf(buffer + 1, sizeof(buffer) - 1, "\tTéléchargement rapide...\n");
-                            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-                            {
-                                perror("Erreur lors de l'écriture au client");
-                                return NULL;
-                            }
-                            // Télécharger le jeu
-                            if (downloadingGame(index, name, index,0) != 0) {
-                                return NULL;
-                            } else {
-                                goto execution;
-                            }
-                    } 
-                    else 
-                    {
-                            // Demander au client de choisir autre chose
-                            buffer[0] = 2; // Code du message
-                            snprintf(buffer + 1, sizeof(buffer) - 1, "\tDans ce cas, choisissez autre chose.\n");
-                            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
-                            {
-                                perror("Erreur lors de l'écriture au client");
-                                return NULL;
-                            }
-                    }
-                    free(name);
-                    free(url);
-                    goto prompt;
+                    send_client_message(sock, 2, "Téléchargement rapide terminé.\n");
                 }
             }
         }
-        // Exécution
-        execution:
-        free(name);
-        free(url);
-        code = 0;
-        if(executeRequest(request) == 0) 
-        {
-            goto prompt;
+
+        if (executeRequest(request) != 0) {
+            reusable = 0;
+            break;
         }
+next_prompt:
+        continue;
     }
 
-    close(sock);
-    pthread_exit(NULL);
+client_done:
+    release_client(sock, index, reusable);
+    return NULL;
 }
-
-
 
 
 // Fonction pour initialiser les pipes pour un client
@@ -470,6 +432,10 @@ void launchServers() {
 // Initialise la requête avec le code, les autres champs restant vierges
 void initRequest(int code, OpRequest* request, int index_client) 
 {
+    if (request == NULL) {
+        return;
+    }
+    memset(request, 0, sizeof(*request));
     if (code < 1 || code > 6) 
     { 
         // vérifier la validité du code
@@ -487,7 +453,10 @@ void initRequest(int code, OpRequest* request, int index_client)
 
 // Renvoie l'indice du jeu dans le tableau
 int getGameIndex(char* name) {
-		for (int i = 0; i < GAMES_NB; i++) {
+		        if (name == NULL || globMem == NULL) {
+		            return -1;
+		        }
+		        for (int i = 0; i < GAMES_NB; i++) {
 			if (strcmp(globMem->games[i].name, name) == 0) {
 					return i;
 			}
@@ -527,26 +496,42 @@ const char* getViewMenu()
 
 // Journalisation des temps d'exécution (en format CSV)
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken) {
-    FILE *logFile = fopen("execution_times.csv", "a");
+    static pthread_mutex_t log_mutex = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&log_mutex);
+
+    FILE *logFile = fopen("execution_times.csv", "a+");
     if (logFile == NULL) {
+        pthread_mutex_unlock(&log_mutex);
         perror("Erreur lors de l'ouverture du fichier de log");
         return;
     }
 
-    // Écrire l'en-tête si c'est le premier enregistrement
-    if (ftell(logFile) == 0) { // Vérifie si le fichier est vide
+    fseek(logFile, 0, SEEK_END);
+    if (ftell(logFile) == 0) {
         fprintf(logFile, "Date,Operation Code,Game Name,Execution Time (seconds)\n");
     }
 
-    // Obtenir le temps actuel
     time_t now = time(NULL);
-    char *time_str = ctime(&now); // Convertir en chaîne de caractères
-    time_str[strlen(time_str) - 1] = '\0'; // Retirer le retour à la ligne
+    struct tm local_time;
+    char time_string[32];
+    if (localtime_r(&now, &local_time) == NULL ||
+        strftime(time_string, sizeof(time_string), "%Y-%m-%d %H:%M:%S", &local_time) == 0) {
+        snprintf(time_string, sizeof(time_string), "unknown");
+    }
 
-    // Écrire dans le fichier au format CSV
-    fprintf(logFile, "%s,%d,%s,%.6f\n", time_str, operationCode, gameName, timeTaken);
+    fprintf(logFile, "%s,%d,\"", time_string, operationCode);
+    if (gameName != NULL) {
+        for (const char *character = gameName; *character != '\0'; character++) {
+            if (*character == '\"') {
+                fputc('\"', logFile);
+            }
+            fputc(*character, logFile);
+        }
+    }
+    fprintf(logFile, "\",%.6f\n", timeTaken);
 
     fclose(logFile);
+    pthread_mutex_unlock(&log_mutex);
 }
 
 
@@ -554,24 +539,17 @@ void logExecutionTime(int operationCode, const char *gameName, double timeTaken)
 // Fonction pour envoyer un message depuis un serveur dédié au serveur principale afin qu'il puisse le relayer au bon client
 int sendToMainServer(client *clt, const char *message, int numServer) 
 {
-    // Vérifier si le descripteur de fichier est valide
-    int fileDescriptor =  clt->pipeFds[numServer][1];
-    if (clt->pipeFds[numServer][1] == -1) 
-    {
-        perror("Le descripteur de fichier pour l'écriture est invalide");
+    if (clt == NULL || message == NULL || numServer < 0 || numServer >= NUM_SERVERS) {
+        errno = EINVAL;
         return -1;
     }
-    // Écrire dans le pipe de l'écriture du client
-    printf("Message a envoyer par le pipe: %s\n", message); 
-    if (write(fileDescriptor, message, strlen(message) + 1) == -1) 
-    {
-        perror("Erreur lors de l'écriture dans le pipe du serveur dédié");
-        return -1;
-    }
-    sleep(0.1);
-    fflush(stdout);
 
-    return 0;
+    int fileDescriptor = clt->pipeFds[numServer][1];
+    if (fileDescriptor < 0) {
+        errno = EBADF;
+        return -1;
+    }
+    return write_frame(fileDescriptor, message, strlen(message) + 1);
 }
 
 
@@ -581,20 +559,17 @@ int executeRequest(OpRequest op) {
     int index = op.code-1;
     int index_client = op.index_client;
 
-    if (index < 0 || index >= NUM_SERVERS) {
-        fprintf(stderr, "Code d'opération inconnu : %d\n", op.code);
+    if (index < 0 || index >= NUM_SERVERS || index_client < 0 || index_client >= NBCLIENT || globMem == NULL) {
+        fprintf(stderr, "Requête invalide (opération %d, client %d)\n", op.code, index_client);
         return -1;
     }
     
-    // Variables pour le chronométrage
-	clock_t start_time, end_time;
+    struct timespec start_time, end_time;
     double time_taken;
-    
-    start_time = clock();
+    clock_gettime(CLOCK_MONOTONIC, &start_time);
 
     // Écrire la requête dans le pipe correspondant au bon client et au bon serveur dédié
-    ssize_t res = write(pipeFds[index][1], &op, sizeof(OpRequest));
-    if (res != sizeof(OpRequest)) 
+    if (write_full(pipeFds[index][1], &op, sizeof(OpRequest)) < 0)
     {
         perror("Erreur lors de l'écriture dans le pipe");
         return -1;
@@ -609,12 +584,23 @@ int executeRequest(OpRequest op) {
     while (1)
     {
         int pipeClient = globMem->clients[index_client].pipeFds[index][0];
-        bytesRead = read(pipeClient, buffer, sizeof(buffer) - 1);
-        if (bytesRead < 0) 
-        {
-            printf("Erreur lors de la lecture dans le pipe");
+        size_t messageLength;
+        int frameResult = read_frame(pipeClient, buffer, sizeof(buffer), &messageLength);
+        if (frameResult <= 0) {
+            if (frameResult < 0) {
+                perror("Erreur lors de la lecture dans le pipe");
+            }
+            return -1;
         }
-        buffer[bytesRead] = '\0';
+        bytesRead = (ssize_t)messageLength;
+        if (messageLength == sizeof(buffer)) {
+            if (buffer[messageLength - 1] != '\0') {
+                errno = EMSGSIZE;
+                return -1;
+            }
+        } else {
+            buffer[messageLength] = '\0';
+        }
 
 
 
@@ -624,7 +610,7 @@ int executeRequest(OpRequest op) {
             printf("Fin probable");
         }*/
 
-        if (strcmp(buffer, "fin\0") == 0) 
+        if (strcmp(buffer, "fin") == 0)
         {
             printf("Message de fin de l'opération recu par le serveur principale\n");
             break; // Si oui sortir de la boucle
@@ -633,29 +619,23 @@ int executeRequest(OpRequest op) {
         else if (strcmp(buffer, "entrer") == 0) 
         {
             // On demande au client de taper entrer
-            buffer[0] = 1; // Code du message (réponse attendu)
-            snprintf(buffer + 1, sizeof(buffer) - 1, "Appuyez sur 'Entrée' pour connaître le résultat.");
-            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+            if (send_client_message(sock, 1, "Appuyez sur 'Entrée' pour connaître le résultat.") < 0)
             {
                 perror("Erreur lors de l'écriture au client");
                 return -1;
             }
 
             // Attendre que le client réagissent et tape entrer
-            if ((bytesRead = recv(sock, buffer, sizeof(buffer) - 1, 0)) > 0)
-            {
-                    buffer[bytesRead] = '\0';
-            } 
-            else if (bytesRead < 0) 
-            {
-                perror("Erreur de lecture depuis le client");
+            bytesRead = receive_client_input(sock, buffer, sizeof(buffer));
+            if (bytesRead <= 0) {
+                return -1;
             }
         }
         else
         {
             // Sinon on envoie simplement le message au client
-            buffer[0] = 2; // Code du message (pas de réponse attendu)
-            if (send(sock, buffer, (1 + strlen(buffer + 1)), 0) < 0) 
+            const char *payload = buffer[0] == '-' ? buffer + 1 : buffer;
+            if (send_client_message(sock, 2, payload) < 0)
             {
                 perror("Erreur lors de l'écriture au client");
                 return -1;
@@ -673,10 +653,9 @@ int executeRequest(OpRequest op) {
     }
 
     // Après que le message de fin de l'opération est été recu
-    end_time = clock();
-    
-    // Calculer le temps d'exécution et loguer
-    time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC; // en secondes
+    clock_gettime(CLOCK_MONOTONIC, &end_time);
+    time_taken = (double)(end_time.tv_sec - start_time.tv_sec) +
+                 (double)(end_time.tv_nsec - start_time.tv_nsec) / 1000000000.0;
     logExecutionTime(op.code, op.name, time_taken); 
 
     return 0;
@@ -689,8 +668,17 @@ int executeRequest(OpRequest op) {
 
 // Arrête les serveurs spécialisés
 void stopServers() {
-	for (int i = 0; i < NUM_SERVERS; i++) {
-        kill(serverPids[i], SIGTERM);
+    for (int i = 0; i < NUM_SERVERS; i++) {
+        if (serverPids[i] > 0) {
+            kill(serverPids[i], SIGTERM);
+        }
+    }
+    for (int i = 0; i < NUM_SERVERS; i++) {
+        if (serverPids[i] > 0) {
+            while (waitpid(serverPids[i], NULL, 0) < 0 && errno == EINTR) {
+            }
+            serverPids[i] = -1;
+        }
     }
 }
 
@@ -698,11 +686,15 @@ void stopServers() {
 void end() 
 {
 	//viewHistory();
-	printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
-	printf("\tÀ BIENTÔT !\n\n");
-	quit();
-	stopServers();
-	clean();
+    printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
+    printf("\tÀ BIENTÔT !\n\n");
+    if (server_socket >= 0) {
+        close(server_socket);
+        server_socket = -1;
+    }
+    quit();
+    stopServers();
+    clean();
 }
 
 
@@ -729,38 +721,24 @@ void printDownloadProgress(client *clt, int numServeur)
 // son index
 // Renvoie -1 si erreur, 0 si tout s'est bien passé
 int downloadingGame(int index, char* newGame, int client_index, int numServer) {
-    int sizeInInt = (int)globMem->games[index].size; // récupérer la taille du jeu
-    globMem->clients[client_index].code[index] = malloc(sizeInInt + 1);
-
-    if (globMem->clients[client_index].code[index] != NULL) 
-    { 
-        // Si l'allocation a réussi...
-        // ..modifier le statut du jeu téléchargé
-        globMem->clients[client_index].gameStatuses[index] = OP_READY;
-
-        // ..remplir code avec '*' selon la taille en Mo
-        for (int j = 0; j < sizeInInt; j++) 
-        {
-            globMem->clients[client_index].code[index][j] = '*';
-        }
-        globMem->clients[client_index].code[index][sizeInInt] = '\0';
-
-        printDownloadProgress(&globMem->clients[client_index], numServer);
-
-        // Message de succès du téléchargement
-        char message[BUFFER_SIZE];
-        snprintf(message, sizeof(message), "-%s (%.2f MiO) téléchargé avec succès.\n", 
-                 newGame, globMem->games[index].size);
-        
-        sendToMainServer(&globMem->clients[client_index], message, numServer);
-        fflush(stdout);
-        return 0;
-    } 
-    else 
-    {
-        printf("Erreur : problème d'allocation");
+    if (globMem == NULL || newGame == NULL || index < 0 || index >= GAMES_NB ||
+        client_index < 0 || client_index >= NBCLIENT || numServer < 0 || numServer >= NUM_SERVERS ||
+        globMem->games[index].name[0] == '\0') {
+        errno = EINVAL;
         return -1;
     }
+
+    client *clt = &globMem->clients[client_index];
+    if (markGameDownloaded(clt, index, &globMem->games[index]) != 0) {
+        return -1;
+    }
+
+    printDownloadProgress(clt, numServer);
+    char message[BUFFER_SIZE];
+    snprintf(message, sizeof(message), "-%s (%.2f MiO) téléchargé avec succès.\n",
+             newGame, globMem->games[index].size);
+    sendToMainServer(clt, message, numServer);
     fflush(stdout);
+    return 0;
 }
 

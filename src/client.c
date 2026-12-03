@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <netdb.h>
+#include "protocol.h"
 
 #define BUFFER_SIZE 1024
 
@@ -21,72 +22,50 @@ void error(const char* msg) {
 }
 
 // Se charge de gérer la communication avec le serveur dans une boucle infinie
-void communicate_with_server()
-{
+void communicate_with_server() {
     char buffer[BUFFER_SIZE];
+    uint8_t type;
+    size_t length;
 
-    // Attendre la confirmation du serveur
-    int bytes_received = recv(socket_fd, buffer, BUFFER_SIZE - 1, 0);
-    if (bytes_received > 0) 
-    {
-        buffer[bytes_received] = '\0';
-        printf("Confirmation reçue : %s\n", buffer);
-
-        // Envoyer le pseudo
-        if (send(socket_fd, pseudo, strlen(pseudo), 0) < 0) 
-        {
-            perror("Erreur lors de l'envoi du pseudo");
+    int result = receive_client_message(socket_fd, &type, buffer, sizeof(buffer), &length);
+    if (result <= 0) {
+        if (result < 0) {
+            perror("Erreur lors de la réception de la confirmation");
+        } else {
+            printf("Le serveur a fermé la connexion.\n");
         }
-        else 
-        {
-            printf("Pseudo envoyé au serveur\n");
-        }
+        return;
     }
-    else if (bytes_received == 0) 
-    {
-        printf("Le serveur a fermé la connexion.\n");
-    }
-    else 
-    {
-        perror("Erreur lors de la réception de la confirmation");
+    printf("Confirmation reçue : %s\n", buffer);
+
+    if (send_client_message(socket_fd, 0, pseudo) < 0) {
+        perror("Erreur lors de l'envoi du pseudo");
+        return;
     }
 
-    // Boucle principale de communication avec le serveur
-    while (1) 
-    {
-        // Attendre un message du serveur
-        int bytes_received = recv(socket_fd, buffer, BUFFER_SIZE - 1, 0);
-        if (bytes_received < 0)
-        {
-            error("Erreur lors de la réception de la réponse");
-        } 
-        else if (bytes_received == 0) 
-        {
+    while (1) {
+        result = receive_client_message(socket_fd, &type, buffer, sizeof(buffer), &length);
+        if (result < 0) {
+            perror("Erreur lors de la réception de la réponse");
+            break;
+        }
+        if (result == 0) {
             printf("Le serveur a fermé la connexion.\n");
             break;
         }
 
-        // Afficher la réponse
-        buffer[bytes_received] = '\0';  // Terminer la chaîne reçue
-        printf("%s", buffer+1); // On affiche pas le 1er char puisque c'est un code 
-
-        // Si le premier octet du message est 1, c'est qu'une réponse est attendue
-        if (buffer[0] == 1)
-        {
-            fgets(buffer, BUFFER_SIZE, stdin);
-
-            // Supprimer le caractère de nouvelle ligne (\n) de fgets
+        fputs(buffer, stdout);
+        fflush(stdout);
+        if (type == 1) {
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+                break;
+            }
             buffer[strcspn(buffer, "\n")] = '\0';
-
-            // Envoyer la réponse au serveur
-            if (send(socket_fd, buffer, strlen(buffer), 0) < 0)
-            {
+            if (send_client_message(socket_fd, 0, buffer) < 0) {
                 perror("Erreur lors de l'envoi de la réponse");
+                break;
             }
-            else
-            {
-                printf("\n");
-            }
+            putchar('\n');
         }
     }
 }

@@ -37,9 +37,10 @@ Et du côté **client** :
 
 - Le client se connecte au serveur puis attend un message de confirmation ;
 - Il envoie ensuite son pseudo au serveur ;
-- Puis, dans une boucle infinie, il attend les messages du serveur et les affiche ;
-- Le premier caractère de chaque message sert de code : s'il est égal à '1', alors le serveur attend une réponse du client, qui doit alors être saisi au clavier.
-- Le mot-clé "fin" est utilisé dans les pipes des clients pour notifier la fin d'une opération au serveur principal.
+- Puis, dans une boucle, il attend les messages du serveur et les affiche ;
+- Le premier octet du contenu d'un message serveur sert de code : `1` demande une réponse saisie au clavier, `2` affiche une notification. Les réponses du client sont de type `0`.
+- Les messages TCP et les messages dans les pipes sont encadrés par une longueur de 32 bits en ordre réseau ; cela évite de dépendre de la fragmentation ou de la fusion des lectures/écritures. Les messages des pipes contiennent aussi leur terminateur nul.
+- Le mot-clé `fin` est utilisé dans les pipes des clients pour notifier la fin d'une opération au serveur principal ; `entrer` demande au serveur principal d'attendre une réponse du client.
 
 ## Captures d'écran
 
@@ -47,7 +48,7 @@ _à fournir_
 
 ## Livrables
 
-
+- `make` compile les exécutables ; `make test` lance les tests unitaires du catalogue de jeux et du protocole de communication.
 - Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_3_0_network_socket`. C'est la dernière version du serveur, fonctionnant à distance.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 

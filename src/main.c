@@ -1,80 +1,50 @@
+#include <errno.h>
+#include <limits.h>
 #include <time.h>
 #include "init.h"
 #include "server.h"
 
-/* games_sim v3.0
- * Simulation multi-serveur d'un serveur de jeux.
- * Avec menu.
- * Exécution des opérations en parallèle par des serveurs dédiés.
- * Utilise les pipes.
- */
-
-// Tue les traces de serveurs connus
-void stopZombies() {
-    const char *command = "pkill -f \"search_server|list_server|load_server|del_server|play_solo_server|play_combat_server\"";
-    int result = system(command);
-
-    if (result == -1) {
-        perror("pkill error");
-        return;
-    }
-
+static void termination_handler(int signum) {
+    (void)signum;
+    shutdown_requested = 1;
 }
 
-// Assure un nettoyage correct si CTRL + C
-void termination_handler(int signum) {
-	// Message personnalisé en fonction du signal envoyé
-    switch (signum) {
-        case SIGINT:
-            printf("\n\t[Arrêt par SIGINT (CTRL+C)]\n");
-            break;
-        case SIGTERM:
-            printf("\n\t[Arrêt par SIGTERM]\n");
-            break;
-        default:
-            printf("\n\t[Arrêt par signal %d]\n", signum);
-            break;
+static int parse_port(const char *text, int *port) {
+    char *end;
+    errno = 0;
+    long value = strtol(text, &end, 10);
+    if (text == end || errno != 0 || *end != '\0' || value < 1 || value > 65535) {
+        return -1;
     }
-
-    // Fermer le socket avant d'arrêter
-    if (server_socket != -1) {  // Vérifie que le socket est valide
-        close(server_socket);
-        printf("\t[Socket fermé]\n");
-    }
-
-    // Appel aux fonctions de nettoyage
-    end();
-    stopZombies();
-    
-    exit(0);
+    *port = (int)value;
+    return 0;
 }
 
-int main(int argc, char *argv[]) 
-{
-    // Vérifie si le port du server à été spécifié
+int main(int argc, char *argv[]) {
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <port>\n", argv[0]);
-        exit(EXIT_FAILURE);
+        return EXIT_FAILURE;
     }
-    int port = atoi(argv[1]);
 
+    int port;
+    if (parse_port(argv[1], &port) != 0) {
+        fprintf(stderr, "Port invalide : %s (attendu : 1-65535)\n", argv[1]);
+        return EXIT_FAILURE;
+    }
 
-    // Préparer le terrain
-    stopZombies();
-    signal(SIGINT, termination_handler);
+    struct sigaction action = {0};
+    action.sa_handler = termination_handler;
+    sigemptyset(&action.sa_mask);
+    if (sigaction(SIGINT, &action, NULL) < 0 || sigaction(SIGTERM, &action, NULL) < 0) {
+        perror("Impossible d'installer les gestionnaires de signal");
+        return EXIT_FAILURE;
+    }
 
-    // Initialiser le générateur de nombres aléatoires
-    srand(time(NULL));
-
-    // Initialiser la BDD
+    srand((unsigned int)time(NULL));
     initGlobalMemory();
-
-    // Lancer les serveurs de sous-traitance
     launchServers();
 
-    // Lancer le serveur socket
-    create_socket(port);
-
-
-    return 0;
+    int result = create_socket(port);
+    end();
+    return result == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

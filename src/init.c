@@ -19,9 +19,11 @@ void initGlobalMemory() {
     globMem = shmat(shmid, NULL, 0);
     if (globMem == (Memory *)-1) {
         perror("Error in shmat");
+        shmctl(shmid, IPC_RMID, NULL);
         exit(EXIT_FAILURE);
     }
 
+    memset(globMem, 0, sizeof(*globMem));
     // Remplir la BDD
     populate(globMem);
     printf("\n\t[Je suis le serveur principal.\n\tJe suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");

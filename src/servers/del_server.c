@@ -9,9 +9,9 @@
 #include "server.h"
 #include "game.h"
 #include "init.h"
+#include "protocol.h"
 
 
-extern int gamesDownloaded;
 
 // Structure pour passer la requête à un thread
 typedef struct {
@@ -35,22 +35,21 @@ void* handleDeleteRequest(void* arg) {
         sleep(2);
 
         int i = getGameIndex(request.name);
-
-        if (globMem->clients[request.index_client].code[i] == NULL) {
-            snprintf(message, sizeof(message), "\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+        if (i < 0) {
+            snprintf(message, sizeof(message), "\n\t%s ne figure pas dans notre base de données.\n", request.name);
             sendToMainServer(&globMem->clients[request.index_client], message, 3);
-
             sendToMainServer(&globMem->clients[request.index_client], "fin", 3);
-            fflush(stdout);
             return NULL;
         }
 
-        // Si le jeu a été téléchargé, libérer le code
-        globMem->clients[request.index_client].code[i] = NULL;
-        globMem->clients[request.index_client].gameStatuses[i] = OP_UNAVAILABLE;
+        if (globMem->clients[request.index_client].gameStatuses[i] != OP_READY) {
+            snprintf(message, sizeof(message), "\n\t%s n'a pas encore été téléchargé, rien à supprimer.\n", request.name);
+            sendToMainServer(&globMem->clients[request.index_client], message, 3);
+            sendToMainServer(&globMem->clients[request.index_client], "fin", 3);
+            return NULL;
+        }
 
-        // Mettre à jour le compteur des téléchargements
-        gamesDownloaded--;
+        removeDownloadedGame(&globMem->clients[request.index_client], i);
 
         snprintf(message, sizeof(message), "\tLe code de %s a été supprimé avec succès.\n", request.name);
         sendToMainServer(&globMem->clients[request.index_client], message, 3);
@@ -88,7 +87,7 @@ int main() {
 
     while (1) {
         // Lire dans l'entrée standard (i.e. un pipe dupliqué)
-        if (read(STDIN_FILENO, &request, sizeof(OpRequest)) <= 0) {
+        if (read_full(STDIN_FILENO, &request, sizeof(request)) != 1) {
             perror("Erreur lors de la lecture dans le pipe");
             break;
         }

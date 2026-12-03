@@ -13,6 +13,7 @@
 
 
 extern int server_socket;
+extern volatile sig_atomic_t shutdown_requested;
 extern int gamesDownloaded;
 extern pid_t serverPids[NUM_SERVERS];
 
