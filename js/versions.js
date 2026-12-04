@@ -326,7 +326,7 @@ sequentialVersion(
         greeting: "\n\t[Je suis le serveur, le père aux commandes.\n\tJe déléguerai les exécutions de jeux à mes fils.]",
         beforePlay: "\n\t[Je suis le serveur. Le jeu est lancé par mon fils. Moi, je réafficherai le menu pour vous.]\n\n\t[Je suis le fils. Je lance le jeu.]",
         afterPlay: "\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]",
-        farewellHistory: false,
+        farewellHistory: true,
         farewell: () => "\n\t[Je suis le père, qui vous dit au revoir...]\n\tÀ BIENTÔT !\n\n"
     }
 );
@@ -461,7 +461,8 @@ SAE.VERSIONS["v_2_1_multi_execv"] = {
                     : "\n\t[Je suis le serveur de lancement en mode combat, j'ai terminé.]\n");
             },
 
-            async farewell(rt) {
+            async farewell(rt, sessions) {
+                printHistory(rt, sessions);
                 rt.out(FAREWELL_MAIN);
             }
         });
@@ -573,7 +574,8 @@ SAE.VERSIONS["v_2_2_multi_pipe"] = {
                     : "\n\t[Le serveur de lancement combat reste en standby.]\n");
             },
 
-            async farewell(rt) {
+            async farewell(rt, sessions) {
+                printHistory(rt, sessions);
                 rt.out(FAREWELL_MAIN);
             }
         });
@@ -711,7 +713,8 @@ SAE.VERSIONS["v_3_0_network_socket"] = {
                 sessions.push({ game: name, player2: result.player2, winner: result.winner });
             },
 
-            async farewell(rt) {
+            async farewell(rt, sessions) {
+                printHistory(rt, sessions);
                 rt.out("Au revoir !\n");
                 rt.out("Le serveur a fermé la connexion.\n");
                 rt.out("Connexion fermée.\n");

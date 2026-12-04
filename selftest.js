@@ -188,6 +188,10 @@ async function testAll() {
     assert(out.includes("Je suis le fils. Je lance le jeu."), "v1.1 : le fils parle");
     assert(out.includes("Je suis le père, qui vous dit au revoir"), "v1.1 : au revoir du père");
 
+    out = await play("v_1_1_mono_fork", ["5", "Tetris", "o", "7"]);
+    assert(out.includes("Historique des parties"), "v1.1 : historique affiché à la sortie");
+    assert(out.includes("| Tetris"), "v1.1 : la partie jouée figure dans l'historique");
+
     /* ---- v1.2 : messages threads + historique --------------------------- */
 
     out = await play("v_1_2_mono_thread", ["5", "Tetris", "o", "7"]);
@@ -210,6 +214,10 @@ async function testAll() {
     assert(out.includes("Le jeu est lancé par le serveur dédié."), "v2.1 : recherche bloquante");
     assert(out.includes("[Je suis le serveur de recherche, j'ai terminé.]"), "v2.1 : fin du serveur de recherche");
 
+    out = await play("v_2_1_multi_execv", ["5", "Tetris", "o", "7"]);
+    assert(out.includes("Historique des parties"), "v2.1 : historique affiché à la sortie");
+    assert(out.includes("| Tetris"), "v2.1 : la partie jouée figure dans l'historique");
+
     /* ---- v2.2 : six serveurs persistants -------------------------------- */
 
     out = await play("v_2_2_multi_pipe", ["2", "7"]);
@@ -221,6 +229,10 @@ async function testAll() {
     assert(out.includes("[Serveur de recherche : demande concernant Inconnu.]"), "v2.2 : bannière recherche");
     assert(out.includes("Désolé, Inconnu n'est pas dans notre base de données."), "v2.2 : jeu inconnu");
 
+    out = await play("v_2_2_multi_pipe", ["5", "Tetris", "o", "7"]);
+    assert(out.includes("Historique des parties"), "v2.2 : historique affiché à la sortie");
+    assert(out.includes("| Tetris"), "v2.2 : la partie jouée figure dans l'historique");
+
     /* ---- v3.0 : client TCP ----------------------------------------------- */
 
     out = await play("v_3_0_network_socket", ["2", "7"]);
@@ -229,6 +241,10 @@ async function testAll() {
     assert(out.includes("[Serveur d'affichage traite la demande de liste des jeux.]"), "v3.0 : serveur d'affichage");
     assert(out.includes("Au revoir !"), "v3.0 : au revoir du serveur");
     assert(out.includes("Connexion fermée."), "v3.0 : fermeture du client");
+
+    out = await play("v_3_0_network_socket", ["5", "Tetris", "o", "7"]);
+    assert(out.includes("Historique des parties"), "v3.0 : historique affiché à la sortie");
+    assert(out.includes("| Tetris"), "v3.0 : la partie jouée figure dans l'historique");
 
     out = await play("v_3_0_network_socket", ["3", "pasuneurl", "m", "7"]);
     assert(out.includes("URL incorrecte. Tapez 'u' pour réessayer ou 'm' pour revenir au menu"), "v3.0 : invite de relance URL");
