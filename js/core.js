@@ -37,6 +37,12 @@ const MENU_TEXT =
     "6 - Lancer un jeu en mode combat\n" +
     "7 - Quitter\n\t";
 
+/* Constantes partagées entre scripts : exposées via SAE pour être
+ * accessibles aussi bien dans le navigateur (scripts classiques) que
+ * dans les modules Node des tests. */
+SAE.DEFAULT_GAMES = DEFAULT_GAMES;
+SAE.OPPONENTS = OPPONENTS;
+
 /* Fabrique un "Memory" : catalogue initial + statuts par jeu. */
 SAE.createMemory = function () {
     const games = [];

@@ -4,6 +4,8 @@
 "use strict";
 
 const path = require("path");
+const fs = require("fs");
+const vm = require("vm");
 require(path.join(__dirname, "js", "core.js"));
 require(path.join(__dirname, "js", "engine.js"));
 require(path.join(__dirname, "js", "versions.js"));
@@ -26,6 +28,82 @@ async function play(versionId, inputs) {
 }
 
 async function testAll() {
+    /* ---- chargement façon navigateur ----------------------------------- */
+    /* Les <script> classiques partagent un environnement global : on
+     * évalue les fichiers dans un même contexte vm pour rattraper les
+     * erreurs qui n'apparaissent pas dans les modules Node séparés
+     * (redéclarations, références non définies au chargement). */
+    const context = vm.createContext({});
+    for (const file of ["core.js", "engine.js", "versions.js"]) {
+        const source = fs.readFileSync(path.join(__dirname, "js", file), "utf8");
+        try {
+            vm.runInContext(source, context, { filename: file });
+        } catch (error) {
+            failures++;
+            console.error(`ÉCHEC : ${file} ne se charge pas comme en navigateur : ${error.message}`);
+            return;
+        }
+    }
+    const browserSae = vm.runInContext(
+        "(typeof SAE === 'object' && SAE) || globalThis.SAE || null", context);
+    assert(browserSae !== null && typeof browserSae === "object", "SAE défini dans le contexte navigateur");
+    const versionCount = browserSae && browserSae.VERSIONS
+        ? Object.keys(browserSae.VERSIONS).length : 0;
+    assert(versionCount === 6, `les six versions sont enregistrées (trouvé : ${versionCount})`);
+
+    /* ---- interface : un DOM simulé doit réagir au clic sur Lancer -------- */
+
+    const elements = {};
+    function makeElement(id) {
+        return {
+            id,
+            children: [],
+            listeners: {},
+            textContent: "",
+            value: "",
+            disabled: false,
+            scrollTop: 0,
+            scrollHeight: 0,
+            classList: { toggle() {} },
+            appendChild(child) { this.children.push(child); },
+            addEventListener(type, handler) {
+                (this.listeners[type] = this.listeners[type] || []).push(handler);
+            },
+            focus() {}
+        };
+    }
+    const documentStub = {
+        getElementById(id) {
+            if (!elements[id]) elements[id] = makeElement(id);
+            return elements[id];
+        },
+        createElement() { return makeElement("span"); }
+    };
+    context.document = documentStub;
+    /* Valeurs par défaut des <select>, comme dans le navigateur. */
+    documentStub.getElementById("mode").value = "v_0_base";
+    documentStub.getElementById("speed").value = "5";
+    const appSource = fs.readFileSync(path.join(__dirname, "js", "app.js"), "utf8");
+    try {
+        vm.runInContext(appSource, context, { filename: "app.js" });
+    } catch (error) {
+        failures++;
+        console.error("ÉCHEC : app.js ne se charge pas : " + error.message);
+        return;
+    }
+    const runButton = elements["run-button"];
+    const term = elements["terminal"];
+    assert(runButton && runButton.listeners.click, "le bouton Lancer a un gestionnaire de clic");
+    assert(term && term.children.length > 0, "le message d'accueil s'affiche au chargement");
+
+    runButton.listeners.click.forEach((handler) => handler());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const termText = term.children.map((child) => child.textContent).join("");
+    assert(termText.includes("Base de données créée"),
+        "le clic sur Lancer démarre la session (message de la v0 affiché)");
+    assert(elements["run-button"].disabled, "le bouton Lancer est désactivé pendant l'exécution");
+    assert(elements["term-input"].disabled === false, "la saisie est active pendant l'exécution");
+
     /* ---- noyau commun -------------------------------------------------- */
 
     assert(SAE.parseMenuChoice("3") === 3, "choix de menu valide");

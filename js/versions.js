@@ -1,25 +1,12 @@
 /* Les six versions du serveur : portage fidèle du comportement observable
  * des branches corrigées (menus, messages, temporisations).
  * Les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés :
- * leurs messages et leur ordre d'affichage sont reproduits. */
+ * leurs messages et leur ordre d'affichage sont reproduits.
+ * SAE est déclaré une seule fois, dans core.js : ici on s'y réfère tel quel,
+ * car les <script> classiques du navigateur partagent un environnement global. */
 "use strict";
 
-const SAE = (globalThis.SAE = globalThis.SAE || {});
-
 SAE.VERSIONS = {};
-
-const DEFAULT_GAMES = [
-    "Echecs", "Dames", "Go", "Scrabble", "Tetris", "Snake", "Mahjong",
-    "Dominos", "Backgammon", "Bataille navale"
-];
-
-const OPPONENTS = [
-    "Capitaine Haddock",
-    "Professeur Tournesol",
-    "Milou",
-    "Bianca Castafiore",
-    "Dupont et Dupond"
-];
 
 const PSEUDO = "Tintin";
 
@@ -48,7 +35,7 @@ async function combatRun(rt, name) {
     rt.out(`\n========${name} : MODE COMBAT\n`);
     rt.out("\tVotre adversaire sera tiré au sort... ");
     await rt.sleep(3000);
-    const opponent = OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)];
+    const opponent = SAE.OPPONENTS[Math.floor(Math.random() * SAE.OPPONENTS.length)];
     rt.out(`C'est ${opponent}.\n`);
     rt.out(`\t${opponent} vous défie ! `);
     rt.out("Appuyez sur Entrée pour connaître le résultat.\n");
@@ -105,7 +92,7 @@ function printHistory(rt, sessions) {
 
 function welcome(rt) {
     rt.out("\n\tBIENVENUE, " + PSEUDO + " !\n");
-    rt.out("\tSONT ÉGALEMENT SUR LE SERVEUR :\n\t- " + OPPONENTS.join(",\n\t- ") + ".\n\n");
+    rt.out("\tSONT ÉGALEMENT SUR LE SERVEUR :\n\t- " + SAE.OPPONENTS.join(",\n\t- ") + ".\n\n");
     rt.out("\tQue souhaitez-vous faire ?\n");
 }
 
@@ -265,7 +252,7 @@ SAE.VERSIONS["v_0_base"] = {
                 await downloadRun(rt, memory, index, name);
             },
             async greet(rt) {
-                rt.out(`\tBase de données créée.\n\t${DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
+                rt.out(`\tBase de données créée.\n\t${SAE.DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
                 welcome(rt);
             },
             async play(rt, memory, sessions, name, code) {
@@ -307,7 +294,7 @@ function sequentialVersion(id, label, description, messages) {
                 },
                 greet(rt) {
                     rt.out(messages.greeting + "\n");
-                    rt.out(`\tBase de données créée.\n\t${DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
+                    rt.out(`\tBase de données créée.\n\t${SAE.DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
                     welcome(rt);
                 },
                 async play(rt, memory, sessions, name, code) {
@@ -385,7 +372,7 @@ SAE.VERSIONS["v_2_1_multi_execv"] = {
 
             greet(rt) {
                 rt.out("\n\t[Je suis le serveur principal.\n\tJe peux lancer des serveurs spécialisés pour chaque opération.]\n");
-                rt.out(`\tBase de données créée.\n\t${DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
+                rt.out(`\tBase de données créée.\n\t${SAE.DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
                 welcome(rt);
             },
 
@@ -498,7 +485,7 @@ SAE.VERSIONS["v_2_2_multi_pipe"] = {
 
             greet(rt) {
                 rt.out("\n\t[Je suis le serveur principal.\n\tJe suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");
-                rt.out(`\tBase de données créée.\n\t${DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
+                rt.out(`\tBase de données créée.\n\t${SAE.DEFAULT_GAMES.length} jeux sont à votre disposition.\n`);
                 for (let i = 0; i < serverNames.length; i++) {
                     const pid = 1000 + Math.floor(Math.random() * 90000);
                     rt.out(`\t[Serveur de code ${i + 1} lancé avec PID : ${pid}]\n`);
@@ -704,7 +691,7 @@ SAE.VERSIONS["v_3_0_network_socket"] = {
                     rt.out(`\n========${name} : MODE COMBAT\n`);
                     rt.out("\tVotre adversaire sera tiré au sort... ");
                     await rt.sleep(3000);
-                    const opponent = OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)];
+                    const opponent = SAE.OPPONENTS[Math.floor(Math.random() * SAE.OPPONENTS.length)];
                     rt.out(`C'est ${opponent}.\n`);
                     rt.out(`\t${opponent} vous défie !\n`);
                     rt.out("Appuyez sur 'Entrée' pour connaître le résultat.\n");

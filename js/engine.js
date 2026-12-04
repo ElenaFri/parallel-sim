@@ -1,8 +1,8 @@
 /* Moteur d'exécution : horloge, saisie asynchrone, barre de progression.
- * Fonctionne avec n'importe quelle "console" (DOM ou test Node). */
+ * Fonctionne avec n'importe quelle "console" (DOM ou test Node).
+ * SAE est déclaré une seule fois, dans core.js : ici on s'y réfère tel quel,
+ * car les <script> classiques du navigateur partagent un environnement global. */
 "use strict";
-
-const SAE = (globalThis.SAE = globalThis.SAE || {});
 
 /* Runtime : la session courante écrit via out() et lit via readLine().
  * speed divise les temporisations (1 = délais réels du programme C). */
