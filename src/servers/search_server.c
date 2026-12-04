@@ -38,15 +38,16 @@ int main(void) {
 
         printf("\n\t[Serveur de recherche : demande concernant %s.]\n", request.name);
         int index = getGameIndex(request.name);
+        const char* gameName = index >= 0 ? globMem->games[index].name : request.name;
         if (index < 0) {
             printf("\n\tDésolé, %s n'est pas dans notre base de données.\n", request.name);
         } else if (globMem->games[index].code[0] != '\0') {
-            printf("\n\t%s est déjà téléchargé et prêt.\n", request.name);
+            printf("\n\t%s est déjà téléchargé et prêt.\n", gameName);
         } else {
-            printf("\n\t%s est disponible pour téléchargement.\n", request.name);
+            printf("\n\t%s est disponible pour téléchargement.\n", gameName);
             printf("\tTéléchargement rapide...\n");
-            if (downloadingGame(index, request.name) != 0) {
-                printf("\tErreur de téléchargement de %s.\n", request.name);
+            if (downloadingGame(index, gameName) != 0) {
+                printf("\tErreur de téléchargement de %s.\n", gameName);
             }
         }
 
