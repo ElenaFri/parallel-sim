@@ -29,7 +29,7 @@ Cette version présente les modifications suivantes par rapport à la version de
 - Dans `server.c` :
 	- À l'initialisation d'une requête d'opération (fonction `initRequest(int code, OpRequest* request)`), un flag est attribué à la requête, afin de distinguer les opérations bloquantes (i.e. les exécutions de jeu) des opérations non bloquantes ;
 	- La duplication de processus par `fork()` est réalisée au sein de la fonction `executeRequest (OpRequest op)`, appelée par chaque point du menu. Le flag 0/1 permet alors de poser la condition du fork. Le père et le fils affichent des notifications permettant de les identifier et de suivre leur déroulement. Le père attend la fin du fils avec `waitpid()` ;
-	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est désactivé, seul l'affichage immédiat du résultat de la dernière partie fonctionne ;
+	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est actif : chaque fils transmet sa partie au père par son code de sortie (`2 × index d'adversaire + vainqueur`), que le père décode et enregistre dans son propre historique avant l'affichage final ;
 - Dans `init.c` :
 	- Un affichage est ajouté au début de la session, pour indiquer que c'est le père qui est aux commandes.
 
