@@ -61,28 +61,61 @@ void initRequest(int code, OpRequest* request) {
 }
 
 // Renvoie l'indice du jeu dans le tableau, ou -1 s'il n'a pas été trouvé
-// Comparaison de chaînes insensible à la casse (portable, sans dépendance POSIX)
+// Renvoie la lettre de base (minuscule) du prochain caractère : casse
+// ignorée et accents français assimilés (é -> e, à -> a, ç -> c...).
+// Les lettres accentées occupent deux octets en UTF-8 : *cursor avance d'autant.
+static char foldNext(const char** cursor) {
+    if ((unsigned char)**cursor == 0xC3 && (*cursor)[1] != '\0') {
+        char folded = '\0';
+        switch ((unsigned char)(*cursor)[1]) {
+            case 0x80: case 0x81: case 0x82: case 0x83: case 0x84: case 0x85:
+            case 0xA0: case 0xA1: case 0xA2: case 0xA3: case 0xA4: case 0xA5:
+                folded = 'a'; break;
+            case 0x87: case 0xA7: folded = 'c'; break;
+            case 0x88: case 0x89: case 0x8A: case 0x8B:
+            case 0xA8: case 0xA9: case 0xAA: case 0xAB:
+                folded = 'e'; break;
+            case 0x8C: case 0x8D: case 0x8E: case 0x8F:
+            case 0xAC: case 0xAD: case 0xAE: case 0xAF:
+                folded = 'i'; break;
+            case 0x91: case 0xB1: folded = 'n'; break;
+            case 0x92: case 0x93: case 0x94: case 0x95: case 0x96:
+            case 0xB2: case 0xB3: case 0xB4: case 0xB5: case 0xB6:
+                folded = 'o'; break;
+            case 0x99: case 0x9A: case 0x9B: case 0x9C:
+            case 0xB9: case 0xBA: case 0xBB: case 0xBC:
+                folded = 'u'; break;
+            case 0x9D: case 0xBD: case 0xBF: folded = 'y'; break;
+            default: break;
+        }
+        if (folded != '\0') {
+            *cursor += 2;
+            return folded;
+        }
+    }
+    char current = **cursor;
+    (*cursor)++;
+    return (char)tolower((unsigned char)current);
+}
+
+// Correspondance exacte : casse et accents ignorés
 static int matchIgnoreCase(const char* a, const char* b) {
     while (*a != '\0' && *b != '\0') {
-        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+        if (foldNext(&a) != foldNext(&b)) {
             return 0;
         }
-        a++;
-        b++;
     }
     return *a == '\0' && *b == '\0';
 }
 
 
-// Vrai si b (le nom cherché) est un préfixe de a (casse ignorée) : a peut
-// continuer après b ; sert à la correspondance partielle
+// Vrai si b (le nom cherché) est un préfixe de a (casse et accents ignorés) :
+// a peut continuer après b ; sert à la correspondance partielle
 static int matchPrefixIgnoreCase(const char* a, const char* b) {
     while (*b != '\0') {
-        if (*a == '\0' || tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+        if (*a == '\0' || foldNext(&a) != foldNext(&b)) {
             return 0;
         }
-        a++;
-        b++;
     }
     return 1;
 }
@@ -420,19 +453,21 @@ int searchGame(const char* name) {
         return -1;
     }
 
-    printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", name);
+    const char* gameName = globMem->games[index].name; // la réponse nomme le jeu exact
+
+    printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", gameName);
     if (globMem->games[index].code != NULL) {
-        printf("\t%s est déjà téléchargé.\n", name);
+        printf("\t%s est déjà téléchargé.\n", gameName);
         return 0;
     }
 
     char answer[16];
     printf("\tTélécharger ? (o/n)\n=> ");
     if (readInputLine(answer, sizeof(answer)) != 1 || (answer[0] != 'o' && answer[0] != 'O')) {
-        printf("\t%s ne sera pas téléchargé.\n", name);
+        printf("\t%s ne sera pas téléchargé.\n", gameName);
         return 0;
     }
-    return downloadingGame(index, name);
+    return downloadingGame(index, gameName);
 }
 
 // Affiche la liste des jeux disponibles, téléchargés ou pas
