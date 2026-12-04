@@ -33,6 +33,8 @@ Ainsi a-t-on les éléments suivants du côté **serveur** :
 - Pour communiquer avec le serveur, le serveur dédié envoie dans un pipe ce que le serveur doit envoyer au client ;
 - Pour signaler au serveur qu'il attend une réaction, il envoie dans le pipe le message spécial "entrer", dans ce cas le serveur le communique au client pour attendre sa réponse.
 
+- À la déconnexion (choix 7 du menu), le thread du client lui envoie le tableau récapitulatif de ses parties — stockées dans la mémoire partagée du serveur — avant les salutations de fin.
+
 Et du côté **client** :
 
 - Le client se connecte au serveur puis attend un message de confirmation ;
@@ -46,9 +48,20 @@ Et du côté **client** :
 
 _à fournir_
 
+## Validation
+
+Compiler le projet et exécuter les tests automatisés avec :
+
+```sh
+make test
+make all
+```
+
+Le workflow GitHub Actions exécute ces étapes à chaque push et pull request.
+
 ## Livrables
 
-- `make` compile les exécutables ; `make test` lance les tests unitaires du catalogue de jeux et du protocole de communication.
+- `make` compile les exécutables ; `make test` lance les tests unitaires du catalogue de jeux, du lanceur de parties et du protocole de communication.
 - Afin de garantir l'autonomie et la facilité d'accès aux différentes versions, ces dernières ont chacune une branche dédiée sur le dépôt `sae-s31`. La branche introduite par ce README.md s'appelle `v_3_0_network_socket`. C'est la dernière version du serveur, fonctionnant à distance.
 - Toutes les branches suivent la même convention de nommage : `v_<version>_<subversion>_<description>_<approche-utilisée>`
 
