@@ -121,7 +121,7 @@
      * phrases de l'intro séparées par des lignes vides. */
     updateModeDescription();
     const welcomeSentences = [
-        ["Bienvenue sur notre vrai-faux serveur de jeux."],
+        ["Bienvenue sur notre vrai-faux serveur de jeux !"],
         ["Choisissez un mode de parallélisation, réglez la vitesse puis lancez."],
         [
             "Les programmes sont des portages JavaScript fidèles des versions C ;",

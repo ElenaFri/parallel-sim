@@ -104,6 +104,12 @@ SAE.isValidUrl = function (url) {
     return !"/?:".includes(host[0]);
 };
 
+/* Renvoie true si le nom désigne plusieurs personnes ("Dupont et Dupond"),
+ * pour accorder les verbes au pluriel. */
+SAE.isPluralName = function (name) {
+    return typeof name === "string" && name.includes(" et ");
+};
+
 /* Même algorithme d'extraction que gameNameFromUrl(). */
 SAE.gameNameFromUrl = function (url) {
     let host;

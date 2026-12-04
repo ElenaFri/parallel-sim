@@ -36,15 +36,16 @@ async function combatRun(rt, name) {
     rt.out("\tVotre adversaire sera tiré au sort... ");
     await rt.sleep(3000);
     const opponent = SAE.OPPONENTS[Math.floor(Math.random() * SAE.OPPONENTS.length)];
-    rt.out(`C'est ${opponent}.\n`);
-    rt.out(`\t${opponent} vous défie ! `);
+    const plural = SAE.isPluralName(opponent);
+    rt.out(plural ? `Ce sont ${opponent}.\n` : `C'est ${opponent}.\n`);
+    rt.out(`\t${opponent} vous ${plural ? "défient" : "défie"} ! `);
     rt.out("Appuyez sur Entrée pour connaître le résultat.\n");
     await rt.readLine();
     const winner = Math.random() < 0.5 ? 0 : 1;
     rt.out("========GAME OVER\n");
     rt.out(winner === 0
         ? `\t${PSEUDO}, vous avez gagné contre ${opponent} !\n`
-        : `\t${opponent} vous a battu, ${PSEUDO}.\n`);
+        : `\t${opponent} vous ${plural ? "ont" : "a"} battu, ${PSEUDO}.\n`);
     rt.out("\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n");
     return { opponent, winner };
 }
@@ -692,8 +693,9 @@ SAE.VERSIONS["v_3_0_network_socket"] = {
                     rt.out("\tVotre adversaire sera tiré au sort... ");
                     await rt.sleep(3000);
                     const opponent = SAE.OPPONENTS[Math.floor(Math.random() * SAE.OPPONENTS.length)];
-                    rt.out(`C'est ${opponent}.\n`);
-                    rt.out(`\t${opponent} vous défie !\n`);
+                    const plural = SAE.isPluralName(opponent);
+                    rt.out(plural ? `Ce sont ${opponent}.\n` : `C'est ${opponent}.\n`);
+                    rt.out(`\t${opponent} vous ${plural ? "défient" : "défie"} !\n`);
                     rt.out("Appuyez sur 'Entrée' pour connaître le résultat.\n");
                     await rt.readLine();
                     await rt.sleep(2000);
@@ -701,7 +703,7 @@ SAE.VERSIONS["v_3_0_network_socket"] = {
                     rt.out("========GAME OVER\n");
                     rt.out(winner === 0
                         ? `\t${PSEUDO}, vous avez gagné contre ${opponent} !\n`
-                        : `\t${opponent} vous a battu, ${PSEUDO}.\n`);
+                        : `\t${opponent} vous ${plural ? "ont" : "a"} battu, ${PSEUDO}.\n`);
                     rt.out("\tN'hésitez pas à rejouer si le coeur vous en dit ;-)\n");
                     result = { player2: opponent, winner };
                     rt.out("\n\t[Je suis le serveur de lancement de jeux, j'ai terminé mais je reste en standby.]\n");

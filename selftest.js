@@ -97,13 +97,13 @@ async function testAll() {
     assert(runButton && runButton.listeners.click, "le bouton Lancer a un gestionnaire de clic");
     assert(term && term.children.length > 0, "le message d'accueil s'affiche au chargement");
     const welcome = term.children.map((child) => child.textContent).join("");
-    assert(welcome.includes("Bienvenue sur notre vrai-faux serveur de jeux."),
+    assert(welcome.includes("Bienvenue sur notre vrai-faux serveur de jeux !"),
         "le message d'accueil (texte) s'affiche");
     assert(welcome.split("\n").length >= SAE.WELCOME_ART.length,
         "le portrait ASCII de Tintin s'affiche en entier");
     assert(term.children[0].className === "welcome-art",
         "le portrait est le premier affichage, marqué par sa classe");
-    assert(welcome.includes("serveur de jeux.\n\nChoisissez un mode"),
+    assert(welcome.includes("serveur de jeux !\n\nChoisissez un mode"),
         "une ligne vide sépare les phrases de l'intro");
     assert(welcome.includes("@@@@"),
         "le portrait ASCII de Tintin s'affiche (contenu)");
@@ -149,6 +149,9 @@ async function testAll() {
     assert(SAE.isValidUrl("https://example.org/game.zip"), "URL https acceptée");
     assert(!SAE.isValidUrl("file:///local"), "URL file refusée");
     assert(SAE.gameNameFromUrl("http://www.tetris.org") === "Tetris", "nom tiré de l'URL");
+    assert(SAE.isPluralName("Dupont et Dupond"), "« Dupont et Dupond » est pluriel");
+    assert(!SAE.isPluralName("L'ordinateur") && !SAE.isPluralName("Milou"),
+        "les adversaires solo sont singuliers");
 
     /* ---- le menu doit s'afficher pour chaque version ---------------------- */
 
