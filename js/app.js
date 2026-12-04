@@ -117,17 +117,26 @@
     }
     modeSelect.addEventListener("change", updateModeDescription);
 
-    /* Présentation initiale : portrait de Tintin, puis texte d'accueil en dessous. */
+    /* Présentation initiale : portrait de Tintin, ligne vide, puis les
+     * phrases de l'intro séparées par des lignes vides. */
     updateModeDescription();
-    const welcomeText = [
-        "Bienvenue sur notre vrai-faux serveur de jeux.",
-        "Choisissez un mode de parallélisation, réglez la vitesse puis lancez.",
-        "Les programmes sont des portages JavaScript fidèles des versions C ;",
-        "les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés.",
-        "Pour lancer le vrai programme en C : placez-vous sur la branche de la",
-        "version (v_0_base … v_3_0_network_socket), compilez avec make, puis",
-        "exécutez ./games_sim."
+    const welcomeSentences = [
+        ["Bienvenue sur notre vrai-faux serveur de jeux."],
+        ["Choisissez un mode de parallélisation, réglez la vitesse puis lancez."],
+        [
+            "Les programmes sont des portages JavaScript fidèles des versions C ;",
+            "les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés."
+        ],
+        [
+            "Pour lancer le vrai programme en C : placez-vous sur la branche de la",
+            "version (v_0_base … v_3_0_network_socket), compilez avec make, puis",
+            "exécutez ./games_sim."
+        ]
     ];
-    domConsole.out(SAE.WELCOME_ART.join("\n") + "\n\n", "welcome-art");
-    domConsole.out(welcomeText.join("\n") + "\n");
+    const intro = welcomeSentences
+        .map((sentence) => sentence.join("\n"))
+        .join("\n\n");
+    domConsole.out(SAE.WELCOME_ART.join("\n"), "welcome-art");
+    domConsole.out("\n\n");
+    domConsole.out(intro + "\n\n");
 })();

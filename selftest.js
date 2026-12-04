@@ -103,6 +103,8 @@ async function testAll() {
         "le portrait ASCII de Tintin s'affiche en entier");
     assert(term.children[0].className === "welcome-art",
         "le portrait est le premier affichage, marqué par sa classe");
+    assert(welcome.includes("serveur de jeux.\n\nChoisissez un mode"),
+        "une ligne vide sépare les phrases de l'intro");
     assert(welcome.includes("@@@@"),
         "le portrait ASCII de Tintin s'affiche (contenu)");
     assert(welcome.includes("exécutez ./games_sim."),

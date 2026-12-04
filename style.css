@@ -103,10 +103,14 @@ button:disabled {
     word-break: break-word;
 }
 
-/* Portrait d'accueil : interligne de terminal, les proportions pour
- * lesquelles un art ASCII est dessiné. */
+/* Portrait d'accueil : interligne de terminal pour la hauteur, et léger
+ * étirement horizontal pur (scaleX, sans toucher à la hauteur) pour
+ * rétablir les proportions du dessin. */
 #terminal .welcome-art {
+    display: inline-block;
     line-height: 1.2;
+    transform: scaleX(1.1);
+    transform-origin: left center;
 }
 
 #input-line {
