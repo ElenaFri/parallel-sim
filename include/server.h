@@ -1,15 +1,14 @@
 #pragma once
 
-#include <unistd.h> // pour usleep()
 #include <pthread.h> // cette version étant basée sur les threads
 #include <time.h> // pour le chrono
+#include <unistd.h> // pour usleep()
 
 #include "game.h"
 
 extern pthread_mutex_t mutex;
 extern pthread_cond_t cond;
 extern int threadFinished;
-extern int gamesDownloaded;
 
 /* Structures */
 typedef struct {
@@ -29,14 +28,14 @@ void end();
 
 // Opérations
 // Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès
-int searchGame(char* name);
+int searchGame(const char* name);
 int listGames();
-int loadGame(char* url);
-float delGame(char* name);
+int loadGame(const char* url);
+float delGame(const char* name);
 
 // Utilitaires
-int getGameIndex(char* name);
+int getGameIndex(const char* name);
 void viewMenu();
 void printDownloadProgress();
-int downloadingGame(int index, char* newGame);
+int downloadingGame(int index, const char* newGame);
 void logExecutionTime(int operationCode, const char *gameName, double timeTaken);

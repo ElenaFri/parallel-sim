@@ -20,6 +20,17 @@
 - La parallélisation pour **vl.2** se fait avec des threads (penser à inclure le flag nécessaire dans le Makefile), avec le même espace d'adressage.
 - On ne peut pas utiliser _wait()_ / _waitpid)_ car les processus ne s'arrêtent jamais.
 
+## Validation
+
+Compiler le projet et exécuter les tests automatisés avec :
+
+```sh
+make test
+make all
+```
+
+Le workflow GitHub Actions exécute ces étapes à chaque push et pull request.
+
 ## Contrôles
 
 La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.

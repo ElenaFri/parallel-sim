@@ -5,4 +5,9 @@
 *.swp
 *.swo
 *~
+/obj/
 games_sim
+tests/test_game
+tests/test_input
+tests/test_launcher
+execution_times.csv
