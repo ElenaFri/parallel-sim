@@ -54,6 +54,16 @@ Récapitulatif des parties. S'affiche automatiquement à la fin de la session :
 
 ## Livrables
 
-- Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.
-- Après avoir peuplé la base de données (struct `Memory`), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient (en utilisant la struct `OpRequest`, conformément à l'énoncé). Le code a été testé manuellement pour les fonctionnalités et avec Valgrind pour les fuites de mémoire et autres erreurs potentielles.
+- Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). Après avoir peuplé la base de données (struct `Memory`), on accède à un menu permettant de manipuler (en simulation uniquement) les jeux qu'elle contient (en utilisant la struct `OpRequest`, conformément à l'énoncé).
+
+## Validation
+
+Compiler le projet et exécuter les tests automatisés avec :
+
+```sh
+make test
+make all
+```
+
+Le workflow GitHub Actions exécute ces étapes à chaque push et pull request.
 
