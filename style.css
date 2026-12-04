@@ -107,7 +107,7 @@ button:disabled {
     overflow-y: auto;
     padding: 0.8rem 1rem;
     font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     line-height: 1.45;
     color: var(--crt-text);
     text-shadow: 0 0 2px rgba(255, 176, 0, 0.45);
@@ -144,6 +144,7 @@ button:disabled {
  * rétablir les proportions du dessin. */
 #terminal .welcome-art {
     display: inline-block;
+    font-size: 0.85rem; /* taille calibrée pour le portrait : ne suit pas celle du texte */
     line-height: 1.2;
     transform: scaleX(1.1);
     transform-origin: left center;
@@ -163,7 +164,7 @@ button:disabled {
 
 #input-line .prompt {
     color: var(--crt-bright);
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     text-shadow: 0 0 2px rgba(255, 176, 0, 0.45);
 }
 
@@ -175,7 +176,7 @@ button:disabled {
     color: var(--crt-text);
     caret-color: var(--crt-bright);
     font-family: inherit;
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     text-shadow: 0 0 2px rgba(255, 176, 0, 0.45);
 }
 
