@@ -24,6 +24,8 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
+    gameName = globMem->games[index].name; // la réponse nomme le jeu exact
+
     if (globMem->games[index].code[0] != '\0') {
         printf("\t%s est déjà téléchargé et prêt.\n", gameName);
         globMem->gameStatuses[index] = OP_READY;
