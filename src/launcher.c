@@ -118,6 +118,12 @@ void quit() {
 	opponentsQuit();
 }
 
+// Renvoie 1 si le nom désigne plusieurs personnes (ex. "Dupont et Dupond"),
+// pour accorder les verbes au pluriel
+static int isPluralName(const char* name) {
+    return name != NULL && strstr(name, " et ") != NULL;
+}
+
 // Choisit un adversaire parmi ceux disponibles
 // Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
 int chooseOpponent() {
@@ -128,7 +134,8 @@ int chooseOpponent() {
 	printf("\tVotre adversaire sera tiré au sort... ");
 	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre
 	sleep(3);
-	printf("C'est %s.\n", opponents[opponent_no]->name);
+	printf(isPluralName(opponents[opponent_no]->name) ? "Ce sont %s.\n" : "C'est %s.\n",
+	       opponents[opponent_no]->name);
 	return opponent_no;
 }
 
@@ -184,7 +191,8 @@ void initSession(const char* game, const char* player2) {
 
     sessions[session_count].winner = -1;
 
-    printf("\t%s vous défie ! ", sessions[session_count].player2);
+    printf("\t%s vous %s ! ", sessions[session_count].player2,
+           isPluralName(sessions[session_count].player2) ? "défient" : "défie");
     session_count++;
 }
 
@@ -217,7 +225,9 @@ void viewScore() {
 			if(winner == 0) {
 				printf("\t%s, vous avez gagné contre %s !\n", sessions[session_count-1].me, sessions[session_count-1].player2);
 			} else {
-				printf("\t%s vous a battu, %s.\n", sessions[session_count-1].player2, sessions[session_count-1].me);
+				printf("\t%s vous %s battu, %s.\n", sessions[session_count-1].player2,
+			       isPluralName(sessions[session_count-1].player2) ? "ont" : "a",
+			       sessions[session_count-1].me);
 			}
 		} else {
 			printf("Erreur : pas de résultat pour ce jeu.\n");
