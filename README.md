@@ -26,6 +26,9 @@ téléchargement par URL, suppression, partie solo ou combat, historique).
   v0 (séquentiel), v1.1 (fork), v1.2 (threads), v2.1 (execv), v2.2 (pipes,
   six serveurs persistants avec leurs PID), v3.0 (client TCP, confirmation,
   serveurs distants).
+- `js/ascii-art.txt` + `js/welcome-art.js` : portrait de Tintin affiché à
+  l'accueil ; le second est généré du premier par
+  `node generate-welcome-art.js`.
 - `selftest.js` : tests de non-régression exécutables avec `node selftest.js`
   (chargement des scripts façon navigateur via `vm`, DOM simulé, sessions
   scriptées par version, présence du menu).

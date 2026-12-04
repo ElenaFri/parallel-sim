@@ -9,6 +9,7 @@ const vm = require("vm");
 require(path.join(__dirname, "js", "core.js"));
 require(path.join(__dirname, "js", "engine.js"));
 require(path.join(__dirname, "js", "versions.js"));
+require(path.join(__dirname, "js", "welcome-art.js"));
 
 const SAE = globalThis.SAE;
 let failures = 0;
@@ -34,7 +35,7 @@ async function testAll() {
      * erreurs qui n'apparaissent pas dans les modules Node séparés
      * (redéclarations, références non définies au chargement). */
     const context = vm.createContext({});
-    for (const file of ["core.js", "engine.js", "versions.js"]) {
+    for (const file of ["core.js", "engine.js", "versions.js", "welcome-art.js"]) {
         const source = fs.readFileSync(path.join(__dirname, "js", file), "utf8");
         try {
             vm.runInContext(source, context, { filename: file });
@@ -95,6 +96,17 @@ async function testAll() {
     const term = elements["terminal"];
     assert(runButton && runButton.listeners.click, "le bouton Lancer a un gestionnaire de clic");
     assert(term && term.children.length > 0, "le message d'accueil s'affiche au chargement");
+    const welcome = term.children.map((child) => child.textContent).join("");
+    assert(welcome.includes("Bienvenue sur notre vrai-faux serveur de jeux."),
+        "le message d'accueil (texte) s'affiche");
+    assert(welcome.split("\n").length >= SAE.WELCOME_ART.length,
+        "le portrait ASCII de Tintin s'affiche en entier");
+    assert(term.children[0].className === "welcome-art",
+        "le portrait est le premier affichage, marqué par sa classe");
+    assert(welcome.includes("@@@@"),
+        "le portrait ASCII de Tintin s'affiche (contenu)");
+    assert(welcome.includes("exécutez ./games_sim."),
+        "l'invite à lancer le programme C sur sa branche s'affiche");
 
     runButton.listeners.click.forEach((handler) => handler());
     await new Promise((resolve) => setTimeout(resolve, 50));

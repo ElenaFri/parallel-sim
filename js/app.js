@@ -24,9 +24,10 @@
     }
 
     const domConsole = {
-        out(text) {
+        out(text, className) {
             const span = document.createElement("span");
             span.textContent = text;
+            if (className) span.className = className;
             term.appendChild(span);
             term.scrollTop = term.scrollHeight;
         },
@@ -116,12 +117,17 @@
     }
     modeSelect.addEventListener("change", updateModeDescription);
 
-    /* Présentation initiale. */
+    /* Présentation initiale : portrait de Tintin, puis texte d'accueil en dessous. */
     updateModeDescription();
-    domConsole.out(
-        "Bienvenue sur la démo du serveur de jeux (SAE S3.1).\n" +
-        "Choisissez un mode (une version du projet), réglez la vitesse puis lancez.\n" +
-        "Les programmes sont des portages JavaScript fidèles des versions C ;\n" +
-        "les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés.\n\n"
-    );
+    const welcomeText = [
+        "Bienvenue sur notre vrai-faux serveur de jeux.",
+        "Choisissez un mode de parallélisation, réglez la vitesse puis lancez.",
+        "Les programmes sont des portages JavaScript fidèles des versions C ;",
+        "les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés.",
+        "Pour lancer le vrai programme en C : placez-vous sur la branche de la",
+        "version (v_0_base … v_3_0_network_socket), compilez avec make, puis",
+        "exécutez ./games_sim."
+    ];
+    domConsole.out(SAE.WELCOME_ART.join("\n") + "\n\n", "welcome-art");
+    domConsole.out(welcomeText.join("\n") + "\n");
 })();
