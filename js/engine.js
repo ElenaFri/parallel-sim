@@ -50,7 +50,7 @@ SAE.createTestConsole = function (inputs) {
     const lines = [];
     const console_ = {};
 
-    console_.out = function (text) { lines.push(text); };
+    console_.out = function (text) { lines.push(String(text)); };
     console_.wait = function (ms) {
         return new Promise((resolve) => setTimeout(resolve, Math.min(ms, 2)));
     };

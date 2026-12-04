@@ -26,7 +26,10 @@ téléchargement par URL, suppression, partie solo ou combat, historique).
   v0 (séquentiel), v1.1 (fork), v1.2 (threads), v2.1 (execv), v2.2 (pipes,
   six serveurs persistants avec leurs PID), v3.0 (client TCP, confirmation,
   serveurs distants).
-- `selftest.js` : tests de non-régression exécutables avec `node selftest.js`.
+- `selftest.js` : tests de non-régression exécutables avec `node selftest.js`
+  (chargement des scripts façon navigateur via `vm`, DOM simulé, sessions
+  scriptées par version, présence du menu).
+- `preview.js` : aperçu en console d'une session scriptée, ex. `node preview.js v_2_2_multi_pipe 2 7`.
 
 ## Honnêteté technique
 

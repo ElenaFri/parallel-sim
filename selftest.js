@@ -114,6 +114,18 @@ async function testAll() {
     assert(!SAE.isValidUrl("file:///local"), "URL file refusée");
     assert(SAE.gameNameFromUrl("http://www.tetris.org") === "Tetris", "nom tiré de l'URL");
 
+    /* ---- le menu doit s'afficher pour chaque version ---------------------- */
+
+    for (const versionId of Object.keys(SAE.VERSIONS)) {
+        const menuOut = await play(versionId, ["7"]);
+        assert(menuOut.includes("1 - Rechercher un jeu"),
+            `${versionId} : le menu s'affiche (ligne 1)`);
+        assert(menuOut.includes("7 - Quitter"),
+            `${versionId} : le menu s'affiche (ligne 7)`);
+        assert(!menuOut.includes("undefined"),
+            `${versionId} : aucun « undefined » dans la sortie`);
+    }
+
     /* ---- v0 : téléchargement par recherche + suppression + quit -------- */
 
     let out = await play("v_0_base", ["1", "Tetris", "o", "2", "4", "Tetris", "2", "7"]);

@@ -42,6 +42,7 @@ const MENU_TEXT =
  * dans les modules Node des tests. */
 SAE.DEFAULT_GAMES = DEFAULT_GAMES;
 SAE.OPPONENTS = OPPONENTS;
+SAE.MENU_TEXT = MENU_TEXT;
 
 /* Fabrique un "Memory" : catalogue initial + statuts par jeu. */
 SAE.createMemory = function () {
