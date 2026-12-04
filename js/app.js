@@ -1,0 +1,118 @@
+/* Câblage DOM : terminal, sélecteur de version, saisie, vitesse. */
+"use strict";
+
+(function () {
+    const SAE = globalThis.SAE;
+
+    const term = document.getElementById("terminal");
+    const input = document.getElementById("term-input");
+    const inputLine = document.getElementById("input-line");
+    const runButton = document.getElementById("run-button");
+    const stopButton = document.getElementById("stop-button");
+    const speedSelect = document.getElementById("speed");
+    const modeSelect = document.getElementById("mode");
+    const statusText = document.getElementById("status");
+    const modeDescription = document.getElementById("mode-description");
+
+    /* Console DOM : sortie dans le terminal, saisie via la ligne du bas. */
+    let pendingReader = null;
+
+    function setInputEnabled(enabled) {
+        input.disabled = !enabled;
+        inputLine.classList.toggle("disabled", !enabled);
+        if (enabled) input.focus();
+    }
+
+    const domConsole = {
+        out(text) {
+            const span = document.createElement("span");
+            span.textContent = text;
+            term.appendChild(span);
+            term.scrollTop = term.scrollHeight;
+        },
+        wait(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        },
+        readLine() {
+            return new Promise((resolve) => {
+                pendingReader = resolve;
+                setInputEnabled(true);
+            });
+        }
+    };
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || pendingReader === null) return;
+        event.preventDefault();
+        const value = input.value;
+        input.value = "";
+        domConsole.out(value + "\n");
+        setInputEnabled(false);
+        const reader = pendingReader;
+        pendingReader = null;
+        reader(value);
+    });
+
+    let runtime = null;
+
+    function setStatus(text) {
+        statusText.textContent = text;
+    }
+
+    function resetUi() {
+        term.textContent = "";
+        setInputEnabled(false);
+    }
+
+    async function runVersion() {
+        if (runtime !== null) return;
+        const version = SAE.VERSIONS[modeSelect.value];
+        if (!version) return;
+
+        resetUi();
+        runtime = SAE.createRuntime(domConsole, Number(speedSelect.value));
+        runButton.disabled = true;
+        stopButton.disabled = false;
+        setStatus(`En exécution — ${version.label}`);
+
+        try {
+            await version.run(runtime);
+            setStatus(`Terminé — ${version.label}. Choisissez un mode et relancez.`);
+        } catch (error) {
+            if (String(error.message || error) === "stopped") {
+                setStatus("Interrompu. Choisissez un mode et relancez.");
+            } else {
+                setStatus("Erreur : " + (error.message || error));
+            }
+        } finally {
+            runtime = null;
+            runButton.disabled = false;
+            stopButton.disabled = true;
+            setInputEnabled(false);
+            pendingReader = null;
+        }
+    }
+
+    runButton.addEventListener("click", runVersion);
+    stopButton.addEventListener("click", () => {
+        if (runtime !== null) runtime.stop();
+    });
+    speedSelect.addEventListener("change", () => {
+        if (runtime !== null) runtime.setSpeed(Number(speedSelect.value));
+    });
+
+    function updateModeDescription() {
+        const version = SAE.VERSIONS[modeSelect.value];
+        modeDescription.textContent = version ? version.description : "";
+    }
+    modeSelect.addEventListener("change", updateModeDescription);
+
+    /* Présentation initiale. */
+    updateModeDescription();
+    domConsole.out(
+        "Bienvenue sur la démo du serveur de jeux (SAE S3.1).\n" +
+        "Choisissez un mode (une version du projet), réglez la vitesse puis lancez.\n" +
+        "Les programmes sont des portages JavaScript fidèles des versions C ;\n" +
+        "les mécanismes POSIX (fork, threads, execv, pipes, sockets) sont simulés.\n\n"
+    );
+})();
