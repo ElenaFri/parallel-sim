@@ -50,6 +50,10 @@ Les serveurs dédiés sont toujours actifs : le serveur principal va juste leur 
 
 Les opérations seront exécutées sur une ou plusieurs machines distantes.
 
+## Démo interactive
+
+La branche `gh-pages` héberge une démo GitHub Pages du projet : une interface minimaliste permet de choisir l'une des six versions ci-dessus, de régler la vitesse d'exécution et de la jouer dans un terminal simulé. Il s'agit d'un portage JavaScript fidèle du comportement des programmes C — les mécanismes POSIX (fork, threads, execv, pipes, sockets) y sont simulés.
+
 ## Livrables
 
 Conformément à la demande du client, l'application est compilée avec une seule commande, `make` (voir _Makefile_). À moins d'avoir fait un `make clean` préalablement, seuls les fichiers mis à jour et ceux qui dépendent de ces derniers sont (re)compilés.
