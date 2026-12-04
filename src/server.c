@@ -241,11 +241,7 @@ int executeRequest (OpRequest op) {
             printf("\n\t[Je suis le fils. Je lance le jeu.]\n");
             srand((unsigned int)time(NULL));
 
-            if (op.code == 5) {
-                playSolo(op.name);
-            } else {
-                playCombat(op.name);
-            }
+            int gameResult = (op.code == 5) ? playSolo(op.name) : playCombat(op.name);
 
             clock_gettime(CLOCK_MONOTONIC, &endTime);
             double time_taken = (double)(endTime.tv_sec - startTime.tv_sec) +
@@ -254,7 +250,9 @@ int executeRequest (OpRequest op) {
 
             printf("\n\t[Je suis le fils. J'ai terminé, je quitte. Référez-vous au menu fourni par le serveur.]\n\t");
             fflush(stdout);
-            _exit(EXIT_SUCCESS); // _exit : ne pas reflusher les buffers hérités du père
+            /* Le code de sortie transmet la partie au père : 2 * index adversaire +
+             * vainqueur (index 5 = "L'ordinateur") ; 255 si la partie n'a pas eu lieu. */
+            _exit(gameResult < 0 ? 255 : gameResult); // _exit : ne pas reflusher les buffers du père
         }
 
         // Processus père
@@ -271,7 +269,17 @@ int executeRequest (OpRequest op) {
             globMem->gameStatuses[index] = OP_FAILED;
             return -1;
         }
-        result = (WIFEXITED(status) && WEXITSTATUS(status) == 0) ? 0 : -1;
+        if (WIFEXITED(status)) {
+            int exitCode = WEXITSTATUS(status);
+            if (exitCode <= 11) { // la partie a eu lieu : le fils la transmet
+                recordSession(op.name, opponentName(exitCode / 2), exitCode % 2);
+                result = 0;
+            } else {
+                result = -1; // 255 : la partie n'a pas pu être créée dans le fils
+            }
+        } else {
+            result = -1;
+        }
     } else { // opération non bloquante, réalisée par le serveur lui-même
         switch (op.code) {
             case 1:
@@ -312,7 +320,7 @@ int executeRequest (OpRequest op) {
 
 // Termine le jeu
 void end() {
-    //viewHistory(); // désactivé dans cette version : les parties se déroulent dans les fils
+    viewHistory(); // les parties des fils sont enregistrées via leur code de sortie
     printf("\n\t[Je suis le père, qui vous dit au revoir...]");
     printf("\n\tÀ BIENTÔT !\n\n");
     quit();

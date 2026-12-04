@@ -48,5 +48,9 @@ void viewScore();
 void viewHistory();
 
 // Jouer
-void playSolo(const char* name);
-void playCombat(const char* name);
+int playSolo(const char* name);
+int playCombat(const char* name);
+
+// Historique délégué : nom de l'adversaire et enregistrement sans affichage
+const char* opponentName(int index);
+void recordSession(const char* game, const char* player2, int winner);

@@ -33,14 +33,23 @@ void initPlayer(Player* player, const char* newName) {
 }
 
 // Initialise ses adversaires
-void initOpponents() {
-    char* peopleOnServer[MAX_OPPONENTS] = {
+// Renvoie le nom de l'adversaire d'index donné ; "L'ordinateur" hors bornes.
+// La même liste sert à initialiser les adversaires et à décoder le code de sortie du fils.
+const char* opponentName(int index) {
+    static const char* people[MAX_OPPONENTS] = {
         "Capitaine Haddock",
         "Professeur Tournesol",
         "Milou",
         "Bianca Castafiore",
         "Dupont et Dupond"
     };
+    if (index >= 0 && index < MAX_OPPONENTS) {
+        return people[index];
+    }
+    return "L'ordinateur";
+}
+
+void initOpponents() {
 
     if (opponents != NULL) {
         opponentsQuit();
@@ -58,7 +67,7 @@ void initOpponents() {
             opponentsQuit();
             return;
         }
-        initPlayer(opponents[i], peopleOnServer[i]);
+        initPlayer(opponents[i], opponentName(i));
     }
 }
 
@@ -257,12 +266,14 @@ void viewHistory() {
 }
 
 // Simule un jeu sans adversaire
-void playSolo(const char* name) {
+// Renvoie le code de sortie à transmettre au père : 10 + vainqueur
+// (10 = "L'ordinateur", l'adversaire d'index 5 ; vainqueur : 0 le joueur, 1 l'adversaire)
+int playSolo(const char* name) {
     printf("\n========%s : MODE SOLO\n", name);
     int previousSessionCount = session_count;
     initSession(name, NULL);
     if (session_count == previousSessionCount) {
-        return; // la session n'a pas pu être créée
+        return -1; // la session n'a pas pu être créée
     }
     for (int i = 0; i < 20; i++) {
         fflush(stdout);
@@ -272,20 +283,22 @@ void playSolo(const char* name) {
     printf("\n");
     obtainScore();
     viewScore();
+    return 10 + sessions[session_count - 1].winner;
 }
 
 // Charge le jeu en mémoire et le lance en interaction avec un autre joueur
-void playCombat(const char* name) {
+// Renvoie le code de sortie à transmettre au père : 2 * index adversaire + vainqueur
+int playCombat(const char* name) {
     printf("\n========%s : MODE COMBAT\n", name);
     int opponent = chooseOpponent();
     if (opponent < 0 || opponents == NULL || opponents[opponent] == NULL) {
         fprintf(stderr, "Aucun adversaire disponible.\n");
-        return;
+        return -1;
     }
     int previousSessionCount = session_count;
     initSession(name, opponents[opponent]->name);
     if (session_count == previousSessionCount) {
-        return; // la session n'a pas pu être créée
+        return -1; // la session n'a pas pu être créée
     }
 
     printf("Appuyez sur Entrée pour connaître le résultat.");
@@ -297,4 +310,29 @@ void playCombat(const char* name) {
 
     obtainScore();
     viewScore();
+    return opponent * 2 + sessions[session_count - 1].winner;
+}
+
+// Enregistre une partie dans l'historique du serveur principal, sans affichage :
+// pour les parties qui se déroulent dans un autre processus
+void recordSession(const char* game, const char* player2, int winner) {
+    if (game == NULL || myself == NULL) {
+        return;
+    }
+    if (session_count >= MAX_SESSION_LENGTH) {
+        freeAllSessions();
+    }
+    if (sessions == NULL) {
+        sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
+        if (sessions == NULL) {
+            fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
+            return;
+        }
+    }
+    snprintf(sessions[session_count].game, sizeof(sessions[session_count].game), "%s", game);
+    snprintf(sessions[session_count].me, sizeof(sessions[session_count].me), "%s", myself->name);
+    snprintf(sessions[session_count].player2, sizeof(sessions[session_count].player2), "%s",
+             player2 == NULL ? "L'ordinateur" : player2);
+    sessions[session_count].winner = winner;
+    session_count++;
 }
