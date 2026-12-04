@@ -42,7 +42,7 @@ Cette version présente les modifications suivantes par rapport à la version de
 - Dans `server.c` :
 	- À l'initialisation d'une requête d'opération (fonction `initRequest(int code, OpRequest* request)`), un flag est attribué à la requête, afin de marquer les opérations qui seront réalisées par un thread (i.e. les exécutions de jeu) ;
 	- Un thread est créé au sein de la fonction `executeRequest (OpRequest op)`, appelée par chaque point du menu. Le flag 0/1 permet alors de poser la condition de `pthread_create()`. Cette fonction exploite un _mutex_ et une variable globale, `threadFinished` (voir ci-dessous), pour savoir quand le thread a terminé ; 
-	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est de nouveau actif, contrairement à la version 1.1. En outre, l'affichage a été amélioré pour cette fonction, suivant si un ou des threads ont été utilisé(s) ;
+	- Dans la fonction `end()`, l'affichage des résultats globaux avec `viewHistory()` est actif : les sessions créées par les threads sont directement visibles du processus, puisque l'espace d'adressage est partagé. En outre, l'affichage a été amélioré pour cette fonction, suivant si un ou des threads ont été utilisé(s) ;
 - Dans `launcher.c` :
 	- Dans les fonctions `playSolo(char* name)` et `playCombat(char* name)`, la fin du processus est contrôlée via le flag global `threadFinished` initialisé à 0 dans `server.c` et réinitialisé à 1 ici ; 
 	- Le thread est « verrouillé » par un _mutex_ (instruction `pthread_mutex_lock(&mutex);`). Le thread attend la fin du jeu lancé avec l'instruction `pthread_cond_signal(&cond);` et « se réveille » avec `pthread_mutex_unlock(&mutex);` ;
