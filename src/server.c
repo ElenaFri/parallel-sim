@@ -3,6 +3,7 @@
 #include "launcher.h"
 #include "server.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,16 +59,56 @@ void initRequest(int code, OpRequest* request) {
 }
 
 // Renvoie l'indice du jeu dans le tableau, ou -1 s'il n'a pas été trouvé
+// Comparaison de chaînes insensible à la casse (portable, sans dépendance POSIX)
+static int matchIgnoreCase(const char* a, const char* b) {
+    while (*a != '\0' && *b != '\0') {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return 0;
+        }
+        a++;
+        b++;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+
+// Vrai si b (le nom cherché) est un préfixe de a (casse ignorée) : a peut
+// continuer après b ; sert à la correspondance partielle
+static int matchPrefixIgnoreCase(const char* a, const char* b) {
+    while (*b != '\0') {
+        if (*a == '\0' || tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return 0;
+        }
+        a++;
+        b++;
+    }
+    return 1;
+}
+
+// Renvoie l'indice du jeu correspondant au nom : correspondance exacte (casse
+// ignorée) prioritaire, à défaut correspondance partielle (sous-chaîne).
 int getGameIndex(const char* name) {
     if (name == NULL || name[0] == '\0' || globMem == NULL) {
         return -1;
     }
+    int partial = -1;
     for (int i = 0; i < gamesOnServer; i++) {
-        if (strcmp(globMem->games[i].name, name) == 0) {
-            return i;
+        if (globMem->games[i].name[0] == '\0') {
+            continue;
+        }
+        if (matchIgnoreCase(globMem->games[i].name, name)) {
+            return i; // correspondance exacte, casse ignorée
+        }
+        if (partial < 0) {
+            for (const char* cursor = globMem->games[i].name; *cursor != '\0'; cursor++) {
+                if (matchPrefixIgnoreCase(cursor, name)) {
+                    partial = i; // première correspondance partielle retenue
+                    break;
+                }
+            }
         }
     }
-    return -1;
+    return partial;
 }
 
 // Affiche les lignes du menu
