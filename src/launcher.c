@@ -194,6 +194,30 @@ void freeAllSessions() {
 		session_count = 0;
 }
 
+// Enregistre une partie dans l'historique du serveur principal, sans affichage :
+// pour les parties qui se déroulent dans un serveur dédié
+void recordSession(const char* game, const char* player2, int winner) {
+	if (game == NULL) {
+		return;
+	}
+	if (session_count >= MAX_SESSION_LENGTH) {
+		freeAllSessions();
+	}
+	if (sessions == NULL) {
+		sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
+		if (sessions == NULL) {
+			fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
+			return;
+		}
+	}
+	snprintf(sessions[session_count].game, sizeof(sessions[session_count].game), "%s", game);
+	snprintf(sessions[session_count].me, sizeof(sessions[session_count].me), "%s", "Tintin");
+	snprintf(sessions[session_count].player2, sizeof(sessions[session_count].player2), "%s",
+	         player2 == NULL ? "L'ordinateur" : player2);
+	sessions[session_count].winner = winner;
+	session_count++;
+}
+
 // Obtient et enregistre le résultat d'une partie
 void obtainScore() {
 		if (sessions == NULL || session_count <= 0) {

@@ -47,6 +47,9 @@ void obtainScore();
 void viewScore();
 void viewHistory();
 
+// Enregistre une partie sans affichage, pour celles jouées dans un serveur dédié
+void recordSession(const char* game, const char* player2, int winner);
+
 // Jouer
 void playSolo(char* name);
 void playCombat(char* name);

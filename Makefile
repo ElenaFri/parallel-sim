@@ -46,13 +46,17 @@ tests/test_input: tests/test_input.c src/input.c include/input.h
 tests/test_io: tests/test_io.c src/io.c include/io.h
 	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/io.c -o $@
 
-test: tests/test_game tests/test_input tests/test_io
+tests/test_launcher: tests/test_launcher.c src/launcher.c include/launcher.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/launcher.c -o $@
+
+test: tests/test_game tests/test_input tests/test_io tests/test_launcher
 	./tests/test_game
 	./tests/test_input
 	./tests/test_io
+	./tests/test_launcher
 
 .PHONY: all clean test create_directories
 
 clean:
 	rm -rf $(OBJ_DIR) $(EXEC_GAMES_SIM) $(SERVER_EXEC_NAMES)
-	rm -f tests/test_game tests/test_input tests/test_io
+	rm -f tests/test_game tests/test_input tests/test_io tests/test_launcher

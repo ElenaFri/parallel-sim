@@ -13,6 +13,16 @@
 extern volatile sig_atomic_t shutdownRequested;
 extern int pipeFds[NUM_SERVERS][2];
 extern pid_t serverPids[NUM_SERVERS];
+extern int sessionResultFds[2]; // pipe de retour : résultats des parties
+
+#define SESSION_RESULT_FD 3
+
+/* Résultat d'une partie, transmis au serveur principal par le pipe de retour */
+typedef struct {
+	char game[25];
+	char player2[25];
+	int winner; // 0 : le joueur, 1 : son adversaire
+} SessionResult;
 
 /* Structures */
 typedef struct {

@@ -16,4 +16,5 @@ play_combat_server
 tests/test_game
 tests/test_input
 tests/test_io
+tests/test_launcher
 execution_times.csv

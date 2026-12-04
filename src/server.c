@@ -5,6 +5,7 @@
 #include "server.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,7 @@
 
 volatile sig_atomic_t shutdownRequested = 0;
 int pipeFds[NUM_SERVERS][2];
+int sessionResultFds[2] = {-1, -1};
 pid_t serverPids[NUM_SERVERS];
 
 static int serversStopped = 0;
@@ -68,6 +70,11 @@ void launchServers(void) {
         "./play_combat_server"
     };
 
+    if (pipe(sessionResultFds) == -1) {
+        perror("Échec de la création du pipe de résultats");
+        exit(EXIT_FAILURE);
+    }
+
     for (int i = 0; i < NUM_SERVERS; i++) {
         pipeFds[i][0] = -1;
         pipeFds[i][1] = -1;
@@ -94,6 +101,12 @@ void launchServers(void) {
                 perror("Erreur de redirection de l'entrée standard");
                 _exit(EXIT_FAILURE);
             }
+            close(sessionResultFds[0]);
+            if (dup2(sessionResultFds[1], SESSION_RESULT_FD) == -1) {
+                perror("Erreur de redirection du pipe de résultats");
+                _exit(EXIT_FAILURE);
+            }
+            close(sessionResultFds[1]);
             for (int j = 0; j <= i; j++) {
                 if (pipeFds[j][0] >= 0) {
                     close(pipeFds[j][0]);
@@ -114,6 +127,9 @@ void launchServers(void) {
         printf("\t[Serveur de code %d lancé avec PID : %d]\n", i + 1, serverPids[i]);
         fflush(stdout);
     }
+
+    close(sessionResultFds[1]); // les serveurs détiennent désormais les copies d'écriture
+    sessionResultFds[1] = -1;
 }
 
 void initRequest(int code, OpRequest* request) {
@@ -334,9 +350,31 @@ void stopServers(void) {
             pipeFds[i][0] = -1;
         }
     }
+    if (sessionResultFds[0] >= 0) {
+        close(sessionResultFds[0]);
+        sessionResultFds[0] = -1;
+    }
+}
+
+// Récupère sans bloquer les résultats de parties envoyés par les serveurs
+// de lancement via le pipe de retour, puis les enregistre dans l'historique.
+static void drainSessionResults(void) {
+    if (sessionResultFds[0] < 0) {
+        return;
+    }
+    int flags = fcntl(sessionResultFds[0], F_GETFL, 0);
+    if (flags == -1 || fcntl(sessionResultFds[0], F_SETFL, flags | O_NONBLOCK) == -1) {
+        return; // sans O_NONBLOCK, on ne draine pas (risque de blocage du menu)
+    }
+    SessionResult result;
+    while (read(sessionResultFds[0], &result, sizeof(result)) == (ssize_t)sizeof(result)) {
+        recordSession(result.game, result.player2, result.winner);
+    }
 }
 
 void end(void) {
+    drainSessionResults();
+    viewHistory();
     printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
     printf("\tÀ BIENTÔT !\n\n");
     quit();

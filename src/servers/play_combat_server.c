@@ -66,6 +66,15 @@ int main(void) {
         sleep(4);
         viewScore();
 
+        SessionResult result;
+        snprintf(result.game, sizeof(result.game), "%s", request.name);
+        snprintf(result.player2, sizeof(result.player2), "%s",
+                 sessions[session_count - 1].player2);
+        result.winner = sessions[session_count - 1].winner;
+        if (write_all(SESSION_RESULT_FD, &result, sizeof(result)) != 0) {
+            fprintf(stderr, "Impossible de transmettre la partie au serveur principal.\n");
+        }
+
         opponentsQuit();
         printf("\n\t[Le serveur de lancement combat reste en standby.]\n");
         viewMenu();

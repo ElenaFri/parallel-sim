@@ -61,6 +61,15 @@ int main(void) {
         obtainScore();
         viewScore();
 
+        SessionResult result;
+        snprintf(result.game, sizeof(result.game), "%s", request.name);
+        snprintf(result.player2, sizeof(result.player2), "%s",
+                 sessions[session_count - 1].player2);
+        result.winner = sessions[session_count - 1].winner;
+        if (write_all(SESSION_RESULT_FD, &result, sizeof(result)) != 0) {
+            fprintf(stderr, "Impossible de transmettre la partie au serveur principal.\n");
+        }
+
         printf("\n\t[Le serveur de lancement solo reste en standby.]\n");
         viewMenu();
         printf("\r\t");
