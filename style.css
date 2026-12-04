@@ -113,6 +113,12 @@ button:disabled {
     text-shadow: 0 0 2px rgba(255, 176, 0, 0.45);
     white-space: pre-wrap;
     word-break: break-word;
+    scrollbar-width: none; /* Firefox : pas de barre visible, défilement à la molette */
+    -ms-overflow-style: none; /* anciens Edge */
+}
+
+#terminal::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
 }
 
 /* Scanlines discrètes + vignettage, par-dessus le contenu ;
