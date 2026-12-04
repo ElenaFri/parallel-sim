@@ -142,6 +142,12 @@ void opponentsQuit() {
     opponents = NULL;
 }
 
+// Renvoie 1 si le nom désigne plusieurs personnes (ex. "Dupont et Dupond"),
+// pour accorder les verbes au pluriel
+static int isPluralName(const char* name) {
+    return name != NULL && strstr(name, " et ") != NULL;
+}
+
 // Choisit un adversaire parmi ceux disponibles
 int chooseOpponent(client* clt, int numServeur, char* name, size_t name_capacity) {
     static const char* people[MAX_OPPONENTS] = {
@@ -160,7 +166,7 @@ int chooseOpponent(client* clt, int numServeur, char* name, size_t name_capacity
     sleep(3);
     snprintf(name, name_capacity, "%s", people[opponent_no]);
     char buffer[256];
-    snprintf(buffer, sizeof(buffer), "-C'est %s.\n", name);
+    snprintf(buffer, sizeof(buffer), isPluralName(name) ? "-Ce sont %s.\n" : "-C'est %s.\n", name);
     sendToMainServer(clt, buffer, numServeur);
     return opponent_no;
 }
@@ -186,7 +192,8 @@ int initSession(client* clt, int numServeur, char* game, char* player2) {
     session->winner = -1;
 
     char buffer[256];
-    snprintf(buffer, sizeof(buffer), "-\t%s vous défie !\n", session->player2);
+    snprintf(buffer, sizeof(buffer), isPluralName(session->player2)
+                  ? "-\t%s vous défient !\n" : "-\t%s vous défie !\n", session->player2);
     sendToMainServer(clt, buffer, numServeur);
     clt->session_count++;
     return 0;
@@ -206,7 +213,9 @@ void viewScore(client* clt, int numServeur) {
         if (session->winner == 0) {
             snprintf(buffer, sizeof(buffer), "-\t%s, vous avez gagné contre %s !\n", session->me, session->player2);
         } else {
-            snprintf(buffer, sizeof(buffer), "-\t%s vous a battu, %s.\n", session->player2, session->me);
+            snprintf(buffer, sizeof(buffer), isPluralName(session->player2)
+                  ? "-\t%s vous ont battu, %s.\n" : "-\t%s vous a battu, %s.\n",
+                  session->player2, session->me);
         }
         sendToMainServer(clt, buffer, numServeur);
     } else {
