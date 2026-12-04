@@ -44,6 +44,8 @@ Cette version présente les modifications suivantes par rapport à la version 2.
 		- C'est également dans _launchServer()_ qu'est initialisée désormais la variable d'environnement permettant d'utiliser la mémoire partagée (i.e. la base de données de jeux) ;
 	- Ce nouveau aménagement simplifie à l'extrême la fonction _executeRequest()_, qui ne fait plus qu'envoyer, en écrivant dans un pipe, la demande d'opération au serveur concerné ;
 	- La localisation du menu a changé : le premier affichage est toujours assuré par la fonction _menu()_, alors que les rappels / réaffichages ont été déplacés dans les serveurs dédiés pour éviter les interférences avec les messages de ces serveurs.
+- Un pipe de retour (descripteur 3, hérité par les serveurs dédiés) transmet les résultats des parties aux serveurs de lancement ; le serveur principal le draine sans bloquer dans _end()_ et affiche l'historique récapitulatif avant de quitter (une partie encore en cours au moment de quitter n'est pas collectée, les opérations étant asynchrones) ;
+- Les échanges sur les pipes utilisent des lectures et écritures complètes (_read_all_/_write_all_), robustes aux écritures partielles ;
 - Dans le répertoire `servers/` :
 	- Les serveurs restent actifs en permanence ;
 	- À la lecture d'une requête d'opération envoyée via un pipe, serveur vérifie si le code de celle-ci est le bon, exécute l'opération et réaffiche le menu.
