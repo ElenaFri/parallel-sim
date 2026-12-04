@@ -104,6 +104,28 @@ async function testAll() {
     assert(elements["run-button"].disabled, "le bouton Lancer est désactivé pendant l'exécution");
     assert(elements["term-input"].disabled === false, "la saisie est active pendant l'exécution");
 
+    /* Interruption pendant que le programme attend une saisie au menu :
+     * la lecture en attente doit être rejetée, pas seulement le drapeau posé. */
+    const stopButton = elements["stop-button"];
+    assert(stopButton && stopButton.listeners.click, "le bouton Interrompre a un gestionnaire de clic");
+    stopButton.listeners.click.forEach((handler) => handler());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert(elements["status"].textContent.includes("Interrompu"),
+        "l'interruption pendant l'attente de saisie termine la session");
+    assert(elements["run-button"].disabled === false,
+        "le bouton Lancer est réactivé après interruption");
+    assert(elements["stop-button"].disabled === true,
+        "le bouton Interrompre est désactivé après interruption");
+    assert(elements["term-input"].disabled === true,
+        "la saisie est désactivée après interruption");
+
+    /* Après une interruption, on doit pouvoir relancer une session. */
+    runButton.listeners.click.forEach((handler) => handler());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const termAfterRelaunch = term.children.map((child) => child.textContent).join("");
+    assert(termAfterRelaunch.includes("Base de données créée"),
+        "une session peut être relancée après interruption");
+
     /* ---- noyau commun -------------------------------------------------- */
 
     assert(SAE.parseMenuChoice("3") === 3, "choix de menu valide");

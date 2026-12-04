@@ -34,8 +34,8 @@
             return new Promise((resolve) => setTimeout(resolve, ms));
         },
         readLine() {
-            return new Promise((resolve) => {
-                pendingReader = resolve;
+            return new Promise((resolve, reject) => {
+                pendingReader = { resolve, reject };
                 setInputEnabled(true);
             });
         }
@@ -50,7 +50,7 @@
         setInputEnabled(false);
         const reader = pendingReader;
         pendingReader = null;
-        reader(value);
+        reader.resolve(value);
     });
 
     let runtime = null;
@@ -95,7 +95,16 @@
 
     runButton.addEventListener("click", runVersion);
     stopButton.addEventListener("click", () => {
-        if (runtime !== null) runtime.stop();
+        if (runtime === null) return;
+        runtime.stop();
+        /* Si le programme attend une saisie, la lecture en attente doit être
+         * rejetée : sans cela, la session resterait bloquée sur l'invite. */
+        if (pendingReader !== null) {
+            const reader = pendingReader;
+            pendingReader = null;
+            setInputEnabled(false);
+            reader.reject(new Error("stopped"));
+        }
     });
     speedSelect.addEventListener("change", () => {
         if (runtime !== null) runtime.setSpeed(Number(speedSelect.value));
