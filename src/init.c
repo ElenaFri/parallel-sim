@@ -1,44 +1,85 @@
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
-#include <sys/shm.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/ipc.h>
+#include <sys/shm.h>
+
 #include "init.h"
+#include "launcher.h"
 
-Memory* globMem; // Une variable globale, pour ne pas avoir à la passer partout en paramètre
-int shmid; // variable globale pour la mémoire partagées
+Memory* globMem = NULL;
+int shmid = -1;
 
-// Initialise la base de données des jeux
-void initGlobalMemory() {
-    // Créer une mémoire partagée
-    shmid = shmget(IPC_PRIVATE, sizeof(Memory), IPC_CREAT | 0666);
-    if (shmid < 0) {
-        perror("Error in shmget");
-        exit(EXIT_FAILURE);
-    }
-    
-    // Attacher à la mémoire partagée
-    globMem = shmat(shmid, NULL, 0);
-    if (globMem == (Memory *)-1) {
-        perror("Error in shmat");
-        exit(EXIT_FAILURE);
+int attachGlobalMemoryFromEnv(void) {
+    const char* value = getenv("SHM_ID");
+    if (value == NULL || value[0] == '\0') {
+        fprintf(stderr, "Identifiant de mémoire partagée absent de SHM_ID.\n");
+        return -1;
     }
 
-    // Remplir la BDD
-    populate(globMem);
-    printf("\n\t[Je suis le serveur principal.\n\tJe suis capable de lancer d'autres serveurs, qui se spécialisent chacun en une opération.]\n");
+    errno = 0;
+    char* end;
+    long parsedId = strtol(value, &end, 10);
+    if (errno != 0 || end == value || *end != '\0' || parsedId < 0 || parsedId > INT_MAX) {
+        fprintf(stderr, "Identifiant de mémoire partagée invalide.\n");
+        return -1;
+    }
+
+    shmid = (int)parsedId;
+    void* address = shmat(shmid, NULL, 0);
+    if (address == (void*)-1) {
+        perror("Erreur de shmat");
+        return -1;
+    }
+    globMem = address;
+    return 0;
 }
 
-// Afficher l'entête du menu
-void showPrompt() {
-	enterServer();
-	printf("\tQue souhaitez-vous faire ?\n");
-}
-
-// Nettoie la mémoire partagée
-void clean() {
-    if (globMem != NULL) {
-        shmdt(globMem); // détacher la mémoire partagée
-        shmctl(shmid, IPC_RMID, NULL); // marquer comme apte à être supprimée
+void detachGlobalMemory(void) {
+    if (globMem != NULL && globMem != (Memory*)-1) {
+        if (shmdt(globMem) == -1) {
+            perror("Erreur lors du détachement de la mémoire partagée");
+        }
         globMem = NULL;
     }
 }
 
+void initGlobalMemory(void) {
+    shmid = shmget(IPC_PRIVATE, sizeof(Memory), IPC_CREAT | 0600);
+    if (shmid < 0) {
+        perror("Erreur de shmget");
+        exit(EXIT_FAILURE);
+    }
+
+    void* address = shmat(shmid, NULL, 0);
+    if (address == (void*)-1) {
+        perror("Erreur de shmat");
+        shmctl(shmid, IPC_RMID, NULL);
+        shmid = -1;
+        exit(EXIT_FAILURE);
+    }
+    globMem = address;
+    memset(globMem, 0, sizeof(*globMem));
+    populate(globMem);
+    printf("\n\t[Je suis le serveur principal.\n\tJe peux lancer des serveurs spécialisés pour chaque opération.]\n");
+}
+
+void showPrompt(void) {
+    enterServer();
+    printf("\tQue souhaitez-vous faire ?\n");
+}
+
+void clean(void) {
+    if (globMem != NULL && globMem != (Memory*)-1) {
+        freeMemory(globMem);
+        detachGlobalMemory();
+    }
+    if (shmid >= 0) {
+        if (shmctl(shmid, IPC_RMID, NULL) == -1) {
+            perror("Erreur lors de la suppression de la mémoire partagée");
+        }
+        shmid = -1;
+    }
+}

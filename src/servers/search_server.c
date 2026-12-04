@@ -1,69 +1,59 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/shm.h>
 
-#include "launcher.h"
-#include "server.h"
 #include "game.h"
 #include "init.h"
+#include "server.h"
 
-// Vérifie la présence d'un jeu sur le serveur.
-int main(int argc, char *argv[]) {
-    // Vérification de l'argument
-    if (argc < 2) {
-        fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
+int main(int argc, char* argv[]) {
+    if (argc != 2 || argv[1][0] == '\0') {
+        fprintf(stderr, "Usage : %s <nom_du_jeu>\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
-    // Salutations
     printf("\n\t[Je suis le serveur de recherche.]\n\n");
-    
-    // Récupérer la mémoire partagée
-    char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
-        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+    if (attachGlobalMemoryFromEnv() != 0) {
         return EXIT_FAILURE;
     }
 
-    int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
-    if (globMem == (Memory *)-1) {
-        perror("shmat failed");
-        return EXIT_FAILURE;
-    }
-
-    
-    char* gameName = argv[1];
+    const char* gameName = argv[1];
     int index = getGameIndex(gameName);
-
-    // Utiliser la logique de recherche de jeu
-    if (index == -1) { 
-        printf("\tDésolé, ce jeu n'est pas dans notre base de données.\n");
-        return EXIT_FAILURE; 
-    } else {
-        printf("\t%s : ce jeu est bien disponible pour le téléchargement.\n", gameName);
-        
-        // Demander si l'utilisateur souhaite télécharger le jeu
-        char resp;
-        printf("\tTélécharger ? (o/n)\n=> ");
-        scanf(" %c", &resp);
-
-        if (resp == 'o' || resp == 'O') {
-            printf("\tTéléchargement rapide...\n");
-            if (downloadingGame(index, gameName) != 0) {
-                printf("Erreur lors du téléchargement de %s.\n", gameName);
-                return EXIT_FAILURE;
-            }
-        } else {
-            printf("\t%s ne sera pas téléchargé.\n", gameName);
-        }
+    if (index < 0) {
+        printf("\tDésolé, %s n'est pas dans notre base de données.\n", gameName);
+        detachGlobalMemory();
+        return EXIT_FAILURE;
     }
-    
-    // Détacher de la mémoire partagée avant de quitter
-    shmdt(globMem);
 
-	// Salutations
-	printf("\n\t[Je suis serveur de recherche, j'ai terminé.]\n");
-    return EXIT_SUCCESS;
+    if (globMem->games[index].code[0] != '\0') {
+        printf("\t%s est déjà téléchargé et prêt.\n", gameName);
+        globMem->gameStatuses[index] = OP_READY;
+        detachGlobalMemory();
+        return EXIT_SUCCESS;
+    }
+
+    printf("\t%s est disponible pour le téléchargement.\n", gameName);
+    printf("\tTélécharger ? (o/n)\n=> ");
+    char answer[16];
+    if (fgets(answer, sizeof(answer), stdin) == NULL) {
+        globMem->gameStatuses[index] = OP_UNAVAILABLE;
+        detachGlobalMemory();
+        return EXIT_FAILURE;
+    }
+
+    if (answer[0] != 'o' && answer[0] != 'O') {
+        printf("\t%s ne sera pas téléchargé.\n", gameName);
+        globMem->gameStatuses[index] = OP_UNAVAILABLE;
+        detachGlobalMemory();
+        return EXIT_SUCCESS;
+    }
+
+    printf("\tTéléchargement rapide...\n");
+    int result = downloadingGame(index, gameName);
+    if (result != 0) {
+        fprintf(stderr, "Erreur lors du téléchargement de %s.\n", gameName);
+        globMem->gameStatuses[index] = OP_FAILED;
+    }
+    detachGlobalMemory();
+    printf("\n\t[Je suis le serveur de recherche, j'ai terminé.]\n");
+    return result == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

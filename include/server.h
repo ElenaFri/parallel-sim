@@ -1,38 +1,28 @@
 #pragma once
 
-#include <unistd.h> // pour usleep()
-#include <time.h> // pour le chrono
+#include <signal.h>
+#include <time.h>
+#include <sys/types.h>
 
 #include "game.h"
 
-extern int gamesDownloaded;
+extern volatile sig_atomic_t shutdownRequested;
 
-/* Structures */
+/* 1: interactive/blocking operation, 0: detached operation. */
 typedef struct {
-	int code; // Code de l'opération : 1-recherche, 2-liste, 3-ajout,
-					// 4-suppression, 5-simulation solo, 6-simulation combat
-	char name[25];
-	char url[200]; // Adresse de téléchargement
-	int flag; // 1 si opération bloquante, 0 si opération non bloquante
+    int code;
+    char name[25];
+    char url[200];
+    int flag;
 } OpRequest;
 
-/* Fonctions */
-// Menu des opérations
-void menu();
+void menu(void);
 void initRequest(int code, OpRequest* request);
-int executeRequest (OpRequest op);
-void end();
-
-// Opérations
-// Retournent -1 sur un échec, 0 ou une valeur spécifique (positive) en cas de succès
-int searchGame(char* name);
-int listGames();
-int loadGame(char* url);
-float delGame(char* name);
-
-// Utilitaires
-int getGameIndex(char* name);
-void viewMenu();
-void printDownloadProgress();
-int downloadingGame(int index, char* newGame);
-void logExecutionTime(int operationCode, const char *gameName, double timeTaken);
+int executeRequest(OpRequest op);
+void end(void);
+int getGameIndex(const char* name);
+void viewMenu(void);
+void printDownloadProgress(void);
+int downloadingGame(int index, const char* newGame);
+void logExecutionTime(int operationCode, const char* gameName, double timeTaken);
+void installChildReaper(void);

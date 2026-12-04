@@ -25,7 +25,7 @@ extern int session_count; // nombre de parties
 
 /* Fonctions */
 // Initialiser un joueur & libérer la mémoire allouée pour lui
-void initPlayer(Player*player, char* name);
+void initPlayer(Player* player, const char* name);
 void freePlayer(Player* player);
 
 // Rentrer sur le serveur & ressortir
@@ -39,14 +39,10 @@ int chooseOpponent();
 void opponentsQuit();
 
 // Gérer les parties
-void initSession(char* game, char* player2);
+void initSession(const char* game, const char* player2);
 void freeAllSessions();
 void obtainScore();
 
 // Affichage des résultats
 void viewScore();
 void viewHistory();
-
-// Jouer
-void playSolo(char* name);
-void playCombat(char* name);

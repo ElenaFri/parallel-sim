@@ -1,28 +1,32 @@
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
+
 #include "init.h"
+#include "launcher.h"
 #include "server.h"
 
-/* games_sim v2.1
- * Simulation multi-serveur d'un serveur de jeux.
- * Avec menu.
- * Exécution des opérations en parallèle par des serveurs dédiés.
- * Utilise execv.
- */
-int main() {
-		// Initialiser le générateur de nombres aléatoires
-		srand(time(NULL));
+static void terminationHandler(int signalNumber) {
+    (void)signalNumber;
+    shutdownRequested = 1;
+}
 
-		// Initialiser la BDD
-		initGlobalMemory();
+int main(void) {
+    struct sigaction action = {0};
+    action.sa_handler = terminationHandler;
+    sigemptyset(&action.sa_mask);
+    if (sigaction(SIGINT, &action, NULL) == -1) {
+        perror("Impossible d'installer le gestionnaire SIGINT");
+        return EXIT_FAILURE;
+    }
+    signal(SIGPIPE, SIG_IGN);
+    installChildReaper();
 
-		// (Re)lancer le menu, jusqu'à ce que le joueur sorte
-		showPrompt();
-
-		// Jouer
-		menu();
-
-		// Nettoyer
-		freeAllSessions();
-
-		return 0;
+    srand((unsigned int)time(NULL));
+    initGlobalMemory();
+    showPrompt();
+    menu();
+    freeAllSessions();
+    return EXIT_SUCCESS;
 }

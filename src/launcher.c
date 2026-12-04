@@ -1,5 +1,10 @@
 #include "launcher.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
 #define MAX_OPPONENTS 5
 #define MAX_SESSION_LENGTH 10
 
@@ -9,8 +14,8 @@ Session* sessions = NULL;
 int session_count = 0;
 
 // Initialise un joueur lambda
-void initPlayer(Player* player, char* newName) {
-		if (player == NULL) {
+void initPlayer(Player* player, const char* newName) {
+		if (player == NULL || newName == NULL) {
         fprintf(stderr, "Erreur d'allocation de mémoire pour le joueur.\n");
         exit(-1);
     }
@@ -18,8 +23,8 @@ void initPlayer(Player* player, char* newName) {
     strncpy(player->name, newName, sizeof(player->name) - 1);
     player->name[sizeof(player->name) - 1] = '\0';
 
-    player->games = malloc(sizeof(Game) * GAMES_NB);
-    player->scores = malloc(sizeof(bool) * GAMES_NB);
+    player->games = calloc(GAMES_NB, sizeof(*player->games));
+    player->scores = calloc(GAMES_NB, sizeof(*player->scores));
 
     if (player->games == NULL || player->scores == NULL) {
         fprintf(stderr, "Erreur d'allocation de mémoire pour les jeux ou les scores du joueur.\n");
@@ -38,24 +43,32 @@ void initOpponents() {
 		"Dupont et Dupond"
 	};
 
-	opponents = calloc(MAX_OPPONENTS, sizeof(Player));
+	if (opponents != NULL) {
+		opponentsQuit();
+	}
+	opponents = calloc(MAX_OPPONENTS, sizeof(*opponents));
+	if (opponents == NULL) {
+		fprintf(stderr, "Erreur d'allocation du tableau des adversaires.\n");
+		return;
+	}
 
 	for (int i = 0; i < MAX_OPPONENTS; i++) {
-		opponents[i] = malloc(sizeof(Player));
+		opponents[i] = malloc(sizeof(*opponents[i]));
 		if (opponents[i] == NULL) {
-        fprintf(stderr, "Erreur d'allocation de mémoire pour l'adversaire %d.\n", i);
-				for (int j = 0; j < i; j++) {
-					freePlayer(opponents[j]);
-        }
-        free(opponents);
-        exit(-1);
-    }
-    initPlayer(opponents[i], peopleOnServer[i]);
+			fprintf(stderr, "Erreur d'allocation de mémoire pour l'adversaire %d.\n", i);
+			opponentsQuit();
+			return;
+		}
+		initPlayer(opponents[i], peopleOnServer[i]);
 	}
 }
 
 // Affiche les joueurs disponibles
 void listOpponents() {
+    if (opponents == NULL) {
+        printf("\n\tAucun adversaire disponible.\n");
+        return;
+    }
     for (int i = 0; i < MAX_OPPONENTS; i++) {
         printf("\n\t- %s", opponents[i]->name);
         if (i < MAX_OPPONENTS - 1) {
@@ -108,6 +121,9 @@ void quit() {
 // Choisit un adversaire parmi ceux disponibles
 // Renvoit le code de l'adversaire dans le tableau, de 0 à MAX_OPPONENTS-1
 int chooseOpponent() {
+	if (opponents == NULL) {
+		return -1;
+	}
 	int opponent_no = rand() % MAX_OPPONENTS;
 	printf("\tVotre adversaire sera tiré au sort... ");
 	fflush(stdout); // pour que les messages soient effectivement affichés l'un après l'autre
@@ -132,7 +148,7 @@ void opponentsQuit() {
 }
 
 // Crée une nouvelle session
-void initSession(char* game, char* player2) {
+void initSession(const char* game, const char* player2) {
     // Vérification des pointeurs
     if (game == NULL) {
         fprintf(stderr, "Erreur : un argument NULL détecté.\n");
@@ -140,9 +156,8 @@ void initSession(char* game, char* player2) {
     }
 
     if (session_count >= MAX_SESSION_LENGTH) {
-        printf("\tDésolé, vous avez épuisé votre limite de jeux.\n");
+        printf("\tLa limite d'historique est atteinte; l'historique précédent est réinitialisé.\n");
         freeAllSessions();
-        return;
     }
 
     // Assurez-vous de n'allouer de la mémoire qu'une seule fois
@@ -175,16 +190,16 @@ void initSession(char* game, char* player2) {
 
 // Libère toutes les parties
 void freeAllSessions() {
-		if (sessions == NULL) {
-					return;
-		}
-
 		free(sessions);
 		sessions = NULL;
+		session_count = 0;
 }
 
 // Obtient et enregistre le résultat d'une partie
 void obtainScore() {
+		if (sessions == NULL || session_count <= 0) {
+			return;
+		}
 		int winner = rand() %2; // Si 0, c'est le joueur qui gagne, si 1, son adversaire
 		sessions[session_count-1].winner = winner;
 		// modifier les paramètres des joueurs
@@ -192,6 +207,10 @@ void obtainScore() {
 
 // Affiche le résultat d'une partie
 void viewScore() {
+		if (sessions == NULL || session_count <= 0) {
+			printf("Erreur : aucune partie à afficher.\n");
+			return;
+		}
 		int winner = sessions[session_count-1].winner;
 		if(winner != -1) {
 			printf("========GAME OVER\n");

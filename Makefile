@@ -1,63 +1,59 @@
-# Compilateur par défaut
-CC ?= gcc
-
-# Détecter si clang est disponible
-ifneq ($(shell which clang),)
-	CC := clang
-	CFLAGS += -O3  # Optimisation pour Clang
-else
-	CFLAGS += -O3  # Optimisation par défaut pour GCC
-endif
-
-# Options de compilation supplémentaires
-CFLAGS += -Wall -Wextra -pedantic -Wsign-compare -march=native -Wno-implicit-function-declaration -pthread
+CC ?= cc
+CFLAGS ?= -O2
+CFLAGS += -Wall -Wextra -Wpedantic -Wsign-compare -std=c17 -D_DEFAULT_SOURCE -pthread
+DEPFLAGS = -MMD -MP
 
 SRC_DIR = src
 INC_DIR = include
 OBJ_DIR = obj
 OBJ_SERVERS_DIR = $(OBJ_DIR)/servers
 
-# Sources pour l'application principale et les serveurs
 SRC_GAMES_SIM = $(wildcard $(SRC_DIR)/*.c)
 SRC_SERVERS = $(wildcard $(SRC_DIR)/servers/*.c)
+OBJ_GAMES_SIM = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRC_GAMES_SIM))
+OBJ_SERVERS = $(patsubst $(SRC_DIR)/servers/%.c,$(OBJ_SERVERS_DIR)/%.o,$(SRC_SERVERS))
+COMMON_OBJ = $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o $(OBJ_DIR)/input.o
+DEP_FILES = $(OBJ_GAMES_SIM:.o=.d) $(OBJ_SERVERS:.o=.d)
 
-# Objets correspondants
-OBJ_GAMES_SIM = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRC_GAMES_SIM))
-OBJ_SERVERS = $(patsubst $(SRC_DIR)/servers/%.c, $(OBJ_SERVERS_DIR)/%.o, $(SRC_SERVERS))
-COMMON_OBJ = $(OBJ_DIR)/init.o $(OBJ_DIR)/game.o $(OBJ_DIR)/server.o $(OBJ_DIR)/launcher.o
-
-# Exécutables
 EXEC_GAMES_SIM = games_sim
 SERVER_EXEC_NAMES = search_server list_server load_server del_server play_solo_server play_combat_server
-SERVER_EXEC = $(SERVER_EXEC_NAMES)
+TEST_NAMES = tests/test_game tests/test_input tests/test_launcher
 
-all: create_directories compile $(EXEC_GAMES_SIM) $(SERVER_EXEC)
+all: $(EXEC_GAMES_SIM) $(SERVER_EXEC_NAMES)
 
-# Cible pour créer les répertoires nécessaires
+-include $(DEP_FILES)
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | create_directories
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(OBJ_SERVERS_DIR)/%.o: $(SRC_DIR)/servers/%.c | create_directories
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(EXEC_GAMES_SIM): $(OBJ_GAMES_SIM)
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(SERVER_EXEC_NAMES): %: $(OBJ_SERVERS_DIR)/%.o $(COMMON_OBJ)
+	$(CC) $(CFLAGS) $^ -o $@
+
 create_directories:
 	mkdir -p $(OBJ_DIR) $(OBJ_SERVERS_DIR)
 
-# Cible pour compiler les fichiers objets de l'application principale
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+tests/test_game: tests/test_game.c src/game.c include/game.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/game.c -o $@
 
-# Cible pour compiler le binaire principal
-$(EXEC_GAMES_SIM): $(OBJ_GAMES_SIM)
-	$(CC) $(CFLAGS) $^ -o $@ -I$(INC_DIR)
+tests/test_input: tests/test_input.c src/input.c include/input.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/input.c -o $@
 
-# Règle pour compiler les serveurs dédiés
-$(SERVER_EXEC_NAMES): %: $(OBJ_SERVERS_DIR)/%.o $(COMMON_OBJ)
-	$(CC) $(CFLAGS) $^ -o $@ -I$(INC_DIR)
+tests/test_launcher: tests/test_launcher.c src/launcher.c include/launcher.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/launcher.c -o $@
 
-# Cible pour mesurer le temps de compilation
-compile:
-	@{ time $(MAKE) -s compile_targets; }
+test: $(TEST_NAMES)
+	./tests/test_game
+	./tests/test_input
+	./tests/test_launcher
 
-# Cible pour compiler les objets
-compile_targets: $(OBJ_GAMES_SIM) $(OBJ_SERVERS)
+.PHONY: all clean test create_directories
 
-# Cible de nettoyage
 clean:
-	rm -rf $(OBJ_DIR) $(EXEC_GAMES_SIM) $(SERVER_EXEC)
-	rm -f $(OBJ_DIR)/*.o $(OBJ_SERVERS_DIR)/*.o
-
+	rm -rf $(OBJ_DIR) $(EXEC_GAMES_SIM) $(SERVER_EXEC_NAMES)
+	rm -f $(TEST_NAMES)

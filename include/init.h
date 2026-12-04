@@ -2,14 +2,11 @@
 
 #include "game.h"
 
-#define DEBUG printf("Line %d: WTF?\n", __LINE__);
-
 extern Memory* globMem;
-extern int shmid; // mémoire partagée
+extern int shmid;
 
-// À faire avant le commencer
-void initGlobalMemory();
-void showPrompt();
-
-// À faire à la fin
-void clean();
+void initGlobalMemory(void);
+int attachGlobalMemoryFromEnv(void);
+void detachGlobalMemory(void);
+void showPrompt(void);
+void clean(void);

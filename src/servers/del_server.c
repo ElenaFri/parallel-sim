@@ -1,66 +1,45 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <sys/shm.h>
+#include <unistd.h>
 
-#include "launcher.h"
-#include "server.h"
 #include "game.h"
 #include "init.h"
+#include "server.h"
 
-extern int gamesDownloaded;
-
-// Supprime un jeu téléchargé de la base de données.
-int main(int argc, char *argv[]) {
-    // Vérification de l'argument
-    if (argc < 2) {
-        fprintf(stderr, "Error. Usage : %s <game_name>\n", argv[0]);
+int main(int argc, char* argv[]) {
+    if (argc != 2 || argv[1][0] == '\0') {
+        fprintf(stderr, "Usage : %s <nom_du_jeu>\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
-    // Salutations
     printf("\n\t[Je suis le serveur de suppression.]\n\n");
-    
-	// Récupérer la mémoire partagée
-    char* shm_id_str = getenv("SHM_ID");
-    if (shm_id_str == NULL) {
-        fprintf(stderr, "Shared memory ID not found in environment variable.\n");
+    if (attachGlobalMemoryFromEnv() != 0) {
         return EXIT_FAILURE;
     }
 
-    int shmid = atoi(shm_id_str);
-    globMem = shmat(shmid, NULL, 0); // attacher à la mémoire partagée
-    if (globMem == (Memory *)-1) {
-        perror("shmat failed");
+    const char* name = argv[1];
+    int index = getGameIndex(name);
+    if (index < 0) {
+        fprintf(stderr, "Le jeu %s n'existe pas dans le catalogue.\n", name);
+        detachGlobalMemory();
         return EXIT_FAILURE;
     }
-    
-    char* name = argv[1];
-    int i = getGameIndex(name);
-    
-   
-    // Suppression
+    if (globMem->games[index].code[0] == '\0') {
+        printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
+        globMem->gameStatuses[index] = OP_UNAVAILABLE;
+        detachGlobalMemory();
+        return EXIT_FAILURE;
+    }
+
     printf("\tTentative de suppression du code...\n");
-	sleep(2); // temporisation demandée
-	
-	if (globMem->games[i].code == NULL) {
-		printf("\t%s n'a pas encore été téléchargé, rien à supprimer.\n", name);
-		return EXIT_FAILURE;
-	}
+    sleep(2);
+    int result = clearGameDownload(&globMem->games[index], &globMem->gameStatuses[index]);
+    if (result != 0) {
+        fprintf(stderr, "Impossible de supprimer le code de %s.\n", name);
+    } else {
+        printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
+    }
 
-	// Si le jeu a été téléchargé, libérer le code
-    globMem->games[i].code = NULL;
-    globMem->gameStatuses[i] = OP_UNAVAILABLE;
-
-    // Mettre à jour le compteur des téléchargements
-    gamesDownloaded--;
-
-    printf("\tLe code de '%s' a été supprimé avec succès.\n", name);
-    
-    // Détacher de la mémoire partagée avant de quitter
-    shmdt(globMem);
-    
-    // Salutations
+    detachGlobalMemory();
     printf("\n\t[Je suis le serveur de suppression, j'ai terminé.]\n");
-    return EXIT_SUCCESS;
+    return result == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
