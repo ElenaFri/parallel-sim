@@ -33,6 +33,7 @@ téléchargement par URL, suppression, partie solo ou combat, historique).
   (chargement des scripts façon navigateur via `vm`, DOM simulé, sessions
   scriptées par version, présence du menu).
 - `preview.js` : aperçu en console d'une session scriptée, ex. `node preview.js v_2_2_multi_pipe 2 7`.
+- `preview-welcome.js` : aperçu de l'écran d'accueil (portrait + intro).
 
 ## Honnêteté technique
 
