@@ -236,7 +236,7 @@ function simpleOps() {
 /* ---- Version 0 ------------------------------------------------------------ */
 
 SAE.VERSIONS["v_0_base"] = {
-    label: "v0 — base",
+    label: "v0 - base",
     description: "Serveur monolithique séquentiel : toutes les opérations dans le processus principal.",
     async run(rt) {
         await runFlavor(rt, {
@@ -320,7 +320,7 @@ function sequentialVersion(id, label, description, messages) {
 
 sequentialVersion(
     "v_1_1_mono_fork",
-    "v1.1 — fork",
+    "v1.1 - fork",
     "Exécutions de jeux déléguées à un processus fils (fork + waitpid).",
     {
         greeting: "\n\t[Je suis le serveur, le père aux commandes.\n\tJe déléguerai les exécutions de jeux à mes fils.]",
@@ -333,7 +333,7 @@ sequentialVersion(
 
 sequentialVersion(
     "v_1_2_mono_thread",
-    "v1.2 — threads",
+    "v1.2 - threads",
     "Exécutions de jeux dans des threads (mutex + variable condition).",
     {
         greeting: "\n\t[Je suis le serveur, je suis aux commandes.\n\tJ'utiliserai des threads pour les exécutions de jeux.]",
@@ -353,7 +353,7 @@ sequentialVersion(
 /* ---- Version 2.1 (execv) --------------------------------------------------- */
 
 SAE.VERSIONS["v_2_1_multi_execv"] = {
-    label: "v2.1 — execv",
+    label: "v2.1 - execv",
     description: "Un serveur spécialisé lancé par execv pour chaque opération.",
     async run(rt) {
         const pids = {};
@@ -472,7 +472,7 @@ SAE.VERSIONS["v_2_1_multi_execv"] = {
 /* ---- Version 2.2 (pipes) ---------------------------------------------------- */
 
 SAE.VERSIONS["v_2_2_multi_pipe"] = {
-    label: "v2.2 — pipes",
+    label: "v2.2 - pipes",
     description: "Six serveurs dédiés persistants, alimentés par des pipes.",
     async run(rt) {
         const serverNames = ["search_server", "list_server", "load_server", "del_server", "play_solo_server", "play_combat_server"];
@@ -585,7 +585,7 @@ SAE.VERSIONS["v_2_2_multi_pipe"] = {
 /* ---- Version 3.0 (sockets) -------------------------------------------------- */
 
 SAE.VERSIONS["v_3_0_network_socket"] = {
-    label: "v3.0 — sockets",
+    label: "v3.0 - sockets",
     description: "Serveur distant : le client TCP dialogue avec le serveur principal, qui délègue aux serveurs dédiés.",
     async run(rt) {
         const address = "127.0.0.1";

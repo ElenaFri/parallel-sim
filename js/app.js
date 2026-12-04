@@ -74,14 +74,14 @@
         runtime = SAE.createRuntime(domConsole, Number(speedSelect.value));
         runButton.disabled = true;
         stopButton.disabled = false;
-        setStatus(`En exécution — ${version.label}`);
+        setStatus("En exécution");
 
         try {
             await version.run(runtime);
-            setStatus(`Terminé — ${version.label}. Choisissez un mode et relancez.`);
+            setStatus("Terminé");
         } catch (error) {
             if (String(error.message || error) === "stopped") {
-                setStatus("Interrompu. Choisissez un mode et relancez.");
+                setStatus("Interrompu");
             } else {
                 setStatus("Erreur : " + (error.message || error));
             }

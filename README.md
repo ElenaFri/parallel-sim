@@ -1,8 +1,8 @@
-# Démo GitHub Pages — SAE S3.1, serveur de jeux
+# Démo GitHub Pages - SAE S3.1, serveur de jeux
 
 Cette branche (`gh-pages`) héberge une démo statique et interactive du projet :
-une interface minimaliste permet de choisir un mode — c'est-à-dire une des six
-versions du serveur — puis de la « lancer » dans un terminal simulé et d'y
+une interface minimaliste permet de choisir un mode - c'est-à-dire une des six
+versions du serveur - puis de la « lancer » dans un terminal simulé et d'y
 jouer exactement comme avec le programme C (menu 1–7, recherche, liste,
 téléchargement par URL, suppression, partie solo ou combat, historique).
 
@@ -22,7 +22,7 @@ téléchargement par URL, suppression, partie solo ou combat, historique).
   `isValidDownloadUrl`…).
 - `js/engine.js` : moteur asynchrone (temporisation à vitesse réglable, saisie
   ligne à ligne, barre de téléchargement en 50 pas).
-- `js/versions.js` : les six versions, avec leurs messages propres —
+- `js/versions.js` : les six versions, avec leurs messages propres -
   v0 (séquentiel), v1.1 (fork), v1.2 (threads), v2.1 (execv), v2.2 (pipes,
   six serveurs persistants avec leurs PID), v3.0 (client TCP, confirmation,
   serveurs distants).
@@ -47,7 +47,7 @@ simulés, leurs messages et leur ordre d'affichage étant reproduits.
 
 ## Crédits
 
-Projet SAE S3.1 — IUT Robert Schuman (Université de Strasbourg).
+Projet SAE S3.1 - IUT Robert Schuman (Université de Strasbourg).
 
 Version originale : 2024. Reprise : 2026.
 
