@@ -45,6 +45,16 @@ observable** des versions corrigées (mêmes menus, mêmes messages, mêmes
 durées, mêmes règles de validation) ; les mécanismes de parallélisation sont
 simulés, leurs messages et leur ordre d'affichage étant reproduits.
 
+## Crédits
+
+Projet SAE S3.1 — IUT Robert Schuman (Université de Strasbourg).
+
+Version originale : 2024. Reprise : 2026.
+
+- Concept, cahier des charges (et note du projet) : Pierre Gançarski.
+- Interface et démo : Elena Frison.
+- Développement : Elena Frison, Martin Frison et Yasmine Chettati.
+
 Le code source réel de chaque version se trouve sur les branches
 `v_0_base`, `v_1_1_mono_fork`, `v_1_2_mono_thread`, `v_2_1_multi_execv`,
 `v_2_2_multi_pipe` et `v_3_0_network_socket`.
