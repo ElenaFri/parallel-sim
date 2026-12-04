@@ -3,12 +3,13 @@
  * à phosphore ambre (halo léger, scanlines discrètes, vignettage). */
 
 :root {
-    --bg: #101418;
-    --panel: #1a2026;
-    --text: #d8dee6;
-    --accent: #7ec699;
-    --muted: #8a95a1;
-    --border: #2c3540;
+    /* Coquille en teintes chaudes, dans la continuité du phosphore ambre */
+    --bg: #16110a;
+    --panel: #211a10;
+    --text: #e9decb;
+    --accent: #e5a93e;
+    --muted: #a3937a;
+    --border: #3a2f1e;
     /* Palette phosphore du terminal */
     --crt-bg: #160d02;
     --crt-text: #ffb000;
@@ -69,7 +70,7 @@ main {
 }
 
 select, button {
-    background: #0d1117;
+    background: #1b150c;
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 4px;
