@@ -150,6 +150,13 @@ async function testAll() {
     assert(!SAE.isValidUrl("file:///local"), "URL file refusée");
     assert(SAE.gameNameFromUrl("http://www.tetris.org") === "Tetris", "nom tiré de l'URL");
     assert(SAE.isPluralName("Dupont et Dupond"), "« Dupont et Dupond » est pluriel");
+    const searchMemory = SAE.createMemory();
+    assert(SAE.getGameIndex(searchMemory, "TETRIS") === SAE.getGameIndex(searchMemory, "Tetris"),
+        "recherche : la casse est ignorée");
+    assert(SAE.getGameIndex(searchMemory, "bataille") === SAE.getGameIndex(searchMemory, "Bataille navale"),
+        "recherche : la correspondance partielle est acceptée");
+    assert(SAE.getGameIndex(searchMemory, "zzz") === -1,
+        "recherche : un nom introuvable est rejeté");
     assert(!SAE.isPluralName("L'ordinateur") && !SAE.isPluralName("Milou"),
         "les adversaires solo sont singuliers");
 
@@ -169,11 +176,19 @@ async function testAll() {
 
     let out = await play("v_0_base", ["1", "Tetris", "o", "2", "4", "Tetris", "2", "7"]);
     assert(out.includes("Tetris : ce jeu est bien disponible pour le téléchargement."), "v0 : recherche");
+
     assert(out.includes("téléchargé avec succès."), "v0 : téléchargement");
     assert(out.includes("Pret"), "v0 : statut Pret après téléchargement");
     assert(out.includes("Le code de Tetris a été supprimé avec succès."), "v0 : suppression");
     assert(out.includes("Indisponible"), "v0 : statut Indisponible après suppression");
     assert(out.includes("À BIENTÔT !"), "v0 : au revoir");
+
+    out = await play("v_0_base", ["1", "bataille", "n", "7"]);
+    assert(out.includes("bataille : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : recherche partielle trouvée");
+    out = await play("v_0_base", ["1", "TETRIS", "n", "7"]);
+    assert(out.includes("TETRIS : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : recherche insensible à la casse");
 
     /* ---- v0 : entrée invalide ------------------------------------------- */
 

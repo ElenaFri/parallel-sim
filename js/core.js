@@ -68,10 +68,19 @@ SAE.formatSize = function (size) {
     return size.toFixed(2);
 };
 
+/* Renvoie l'indice du jeu correspondant au nom : correspondance exacte
+ * (casse ignorée) prioritaire, à défaut correspondance partielle
+ * (sous-chaîne, casse ignorée). -1 si rien n'est trouvé. */
 SAE.getGameIndex = function (memory, name) {
     if (!name) return -1;
+    const target = name.toLowerCase();
     for (let i = 0; i < memory.games.length; i++) {
-        if (memory.games[i].name && memory.games[i].name === name) return i;
+        const gameName = memory.games[i].name;
+        if (gameName && gameName.toLowerCase() === target) return i;
+    }
+    for (let i = 0; i < memory.games.length; i++) {
+        const gameName = memory.games[i].name;
+        if (gameName && gameName.toLowerCase().includes(target)) return i;
     }
     return -1;
 };
