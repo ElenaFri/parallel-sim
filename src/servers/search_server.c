@@ -42,15 +42,16 @@ void *handleRequest(void *arg)
         } 
         else 
         {
-            // Ajouter à la chaîne si le jeu est trouvé
+            // Ajouter à la chaîne si le jeu est trouvé ; la réponse nomme le jeu exact
+            const char* gameName = globMem->games[index].name;
             strncat(message, "\n\t", sizeof(message) - strlen(message) - 1);
-            strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+            strncat(message, gameName, sizeof(message) - strlen(message) - 1);
             strncat(message, " est disponible pour téléchargement.\n", sizeof(message) - strlen(message) - 1);
             strncat(message, "\tTéléchargement rapide...\n", sizeof(message) - strlen(message) - 1);
-            if (downloadingGame(index, request.name, request.index_client, 0) != 0) 
+            if (downloadingGame(index, gameName, request.index_client, 0) != 0) 
             {
                 strncat(message, "Erreur de téléchargement de ", sizeof(message) - strlen(message) - 1);
-                strncat(message, request.name, sizeof(message) - strlen(message) - 1);
+                strncat(message, gameName, sizeof(message) - strlen(message) - 1);
                 strncat(message, ".\n", sizeof(message) - strlen(message) - 1);
             }
         }
