@@ -214,6 +214,34 @@ static int parse_menu_choice(const char *input, int *choice) {
     return 0;
 }
 
+// Envoie au client le tableau récapitulatif de ses parties (mémoire partagée),
+// avant les salutations de fin de session
+static void send_history_to_client(int sock, client* clt) {
+    if (clt == NULL || clt->session_count == 0) {
+        send_client_message(sock, 2, "\nAucune partie à afficher.\n");
+        return;
+    }
+
+    char buffer[BUFFER_SIZE];
+    send_client_message(sock, 2, "\n\tHistorique des parties :\n");
+    send_client_message(sock, 2,
+        "| No. | Jeu                       | Adversaire               | Gagnant   \n"
+        "--------------------------------------------------------------------------\n");
+    for (int i = 0; i < clt->session_count; i++) {
+        Session* session = &clt->sessions[i];
+        const char* winner = "En cours";
+        if (session->winner == 0) {
+            winner = session->me;
+        } else if (session->winner == 1) {
+            winner = session->player2;
+        }
+        snprintf(buffer, sizeof(buffer),
+                 "| %3d | %-25s | %-25s | %-10s \n",
+                 i + 1, session->game, session->player2, winner);
+        send_client_message(sock, 2, buffer);
+    }
+}
+
 void *handle_client(void *client_socket) {
     ClientContext *context = client_socket;
     int sock = context->socket;
@@ -264,6 +292,7 @@ void *handle_client(void *client_socket) {
             continue;
         }
         if (code == 7) {
+            send_history_to_client(sock, &globMem->clients[index]);
             send_client_message(sock, 2, "Au revoir !\n");
             break;
         }
