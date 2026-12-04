@@ -16,7 +16,7 @@
 
 ### Solution
 
-La parallélisation pour **v2.1** se fait avec les appels système `execv` et `system`.
+La parallélisation pour **v2.1** se fait avec l'appel système `execv`.
 
 ## Validation
 
@@ -38,7 +38,7 @@ La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, q
 Cette version présente les modifications suivantes par rapport à la version de base :
 
 - Dans `servers.c` :
-	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiées, en utilisant _execv()_ ou _system()_ ;
+	- La fonction _executeRequest()_ appelle désormais non pas des fonctions de `server.c` ou `launcher.c` pour effectuer les opérations du serveur, mais les serveurs dédiés, en utilisant _execv()_ (les arguments sont transmis séparément, sans interpréteur de commandes) ;
 	- En adéquation avec ce comportement modifié, les fonctions implémentant les opérations du serveur ( _searchGame(), listGames(), loadGame(), delGame()_ ) ont été supprimées ;
 	- Du code implémentant la mémoire partagée a été rajouté ;
 	- Ajouté également des messages à l'attention de l'utilisateur, révélant la présence et les actions du serveur principal, opposé aux serveurs spécialisés ;
@@ -49,6 +49,7 @@ Cette version présente les modifications suivantes par rapport à la version de
 	- De même dans le répertoire des fichiers objets, un fichier `*.o` est créé à la compilation, pour chaque serveur spécialisé ;
 	- Du code implémentant la mémoire partagée a été rajouté aux serveurs, la bibliothèque `sys/shm.h` nécessaire au fonctionnement de celle-ci, importée ;
 	- Tous les serveurs sont verbeux et affichent des informations sur leurs actions ;
+- Les serveurs de lancement transmettent la partie jouée au serveur principal par leur code de sortie (`2 × index d'adversaire + vainqueur`) : celui-ci l'enregistre puis affiche l'historique récapitulatif dans _end()_ avant de quitter ;
 - Dans _Makefile_ :
 	- Le fichier Makefile a été modifié de manière à inclure la compilation des nouveaux exécutables (la différence majeure étant que, justement, ils sont plusieurs à partir de cette version).
 
