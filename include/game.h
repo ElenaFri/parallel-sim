@@ -1,8 +1,6 @@
 #pragma once
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stddef.h>
 
 #define GAMES_NB 20
 
@@ -32,12 +30,13 @@ typedef struct {
 
 /* Fonctions */
 // Initialisation & libération de la mémoire
-void initGame(char* name, Game* game);
+void initGame(const char* name, Game* game);
 void freeGame(Game* game);
 // Remplissage & libération de la base de données
-void addGame(char* name, Memory* mem);
+int addGame(const char* name, Memory* mem);
 void populate(Memory* mem);
 void freeMemory(Memory* mem);
 // Convertit les statuts (numériques) en chaîne de caractères
 const char* statusToString(Status status);
-
+// Extrait le nom du jeu téléchargeable depuis une URL
+int gameNameFromUrl(const char* url, char* name, size_t name_capacity);

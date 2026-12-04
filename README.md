@@ -33,6 +33,17 @@ Cette version présente les modifications suivantes par rapport à la version de
 - Dans `init.c` :
 	- Un affichage est ajouté au début de la session, pour indiquer que c'est le père qui est aux commandes.
 
+## Validation
+
+Compiler le projet et exécuter les tests automatisés avec :
+
+```sh
+make test
+make all
+```
+
+Le workflow GitHub Actions exécute ces étapes à chaque push et pull request.
+
 ## Contrôles
 
 La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, qui s'appelle Tintin, est invité à saisir le nombre correspondant à son choix, de 1 à 7. Le menu est ensuite réaffiché en boucle jusqu'à ce que le joueur décide de partir.

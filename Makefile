@@ -1,16 +1,7 @@
-# Compilateur par défaut
-CC ?= gcc
-
-# Vérifier si clang est disponible
-ifneq ($(shell which clang),)
-	CC := clang
-	CFLAGS += -O3
-else
-	CFLAGS += -O3
-endif
-
-# Options de compilation supplémentaires
-CFLAGS += -Wall -Wextra -pedantic -std=c17 -Wsign-compare -march=native -Wno-implicit-function-declaration
+CC ?= cc
+CFLAGS ?= -O2
+CFLAGS += -Wall -Wextra -Wpedantic -Wsign-compare -std=c17 -D_DEFAULT_SOURCE
+DEPFLAGS = -MMD -MP
 
 SRC_DIR = src
 INC_DIR = include
@@ -18,28 +9,40 @@ OBJ_DIR = obj
 
 SRC = $(wildcard $(SRC_DIR)/*.c)
 OBJ = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRC))
+DEP_FILES = $(OBJ:.o=.d)
+
 EXEC = games_sim
+TEST_NAMES = tests/test_game tests/test_input tests/test_launcher
 
-all: create_directories compile $(EXEC)
+all: $(EXEC)
 
-create_directories:
+-include $(DEP_FILES)
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(EXEC): $(OBJ)
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(OBJ_DIR):
 	mkdir -p $(OBJ_DIR)
 
-# Cible pour la compilation des fichiers objets
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+tests/test_game: tests/test_game.c src/game.c include/game.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/game.c -o $@
 
-# Exécutable
-$(EXEC): $(OBJ)
-	$(CC) $^ -o $@ -I$(INC_DIR)
+tests/test_input: tests/test_input.c src/input.c include/input.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/input.c -o $@
 
-# Cible pour mesurer le temps de compilation
-compile: $(OBJ) 
-	@{ time $(MAKE) -s compile_targets; }
+tests/test_launcher: tests/test_launcher.c src/launcher.c include/launcher.h
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< src/launcher.c -o $@
 
-# Cible pour signaler que nous avons des cibles de compilation mais sans action
-compile_targets: $(OBJ)
+test: $(TEST_NAMES)
+	./tests/test_game
+	./tests/test_input
+	./tests/test_launcher
+
+.PHONY: all clean test
 
 clean:
 	rm -rf $(OBJ_DIR) $(EXEC)
-	rm -f *.o
+	rm -f $(TEST_NAMES)
