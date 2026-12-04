@@ -17,7 +17,7 @@ La navigation sur le serveur se fait via un menu pseudo-graphique : le joueur, q
 
 #### Explication des points du menu :
 
-1. Permet de vérifier si un jeu est bien dans la base. La recherche est tolérante : la casse est ignorée et une correspondance partielle suffit (ex. « bataille » trouvera « Bataille navale »). Si le jeu est disponible, le serveur propose de le télécharger dans la foulée - mais le joueur peut tout à fait refuser de le faire.
+1. Permet de vérifier si un jeu est bien dans la base. La recherche est tolérante : casse et accents sont ignorés, une correspondance partielle suffit (ex. « eche » ou « ÉCHECS » trouveront « Echecs »), et la réponse affiche le nom exact du jeu trouvé. Si le jeu est disponible, le serveur propose de le télécharger dans la foulée - mais le joueur peut tout à fait refuser de le faire.
 
 2. Affiche tous les jeux enregistrées dans la base de données du serveur, y compris ceux rajoutés par le joueur pendant la session. Sont affichés pour chaque jeu son statut (converti en français : _Indisponible_, _Prêt_, _En attente_, _En cours de traitement_, _Terminé_, _Erreur_) et la taille du code en MiO.
 
