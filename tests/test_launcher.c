@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 static void test_opponents_cleanup(void) {
     initOpponents();
@@ -33,9 +34,25 @@ static void test_session_limit_and_cleanup(void) {
     viewScore();
 }
 
+static void test_record_session(void) {
+    freeAllSessions();
+    assert(strcmp(opponentName(4), "Dupont et Dupond") == 0);
+    assert(strcmp(opponentName(5), "L'ordinateur") == 0);
+
+    recordSession("Tetris", "L'ordinateur", 0);
+    assert(session_count == 1);
+    recordSession("Go", opponentName(3), 1);
+    assert(session_count == 2);
+    viewHistory(); // affiche le tableau récapitulatif sans planter
+
+    freeAllSessions();
+    assert(session_count == 0);
+}
+
 int main(void) {
     test_opponents_cleanup();
     test_session_limit_and_cleanup();
+    test_record_session();
     puts("launcher tests: ok");
     return 0;
 }

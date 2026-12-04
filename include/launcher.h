@@ -46,3 +46,11 @@ void obtainScore();
 // Affichage des résultats
 void viewScore();
 void viewHistory();
+
+// Historique délégué : nom de l'adversaire et enregistrement sans affichage
+const char* opponentName(int index);
+void recordSession(const char* game, const char* player2, int winner);
+
+// Historique délégué : nom de l'adversaire et enregistrement sans affichage
+const char* opponentName(int index);
+void recordSession(const char* game, const char* player2, int winner);

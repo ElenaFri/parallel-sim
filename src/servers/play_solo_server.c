@@ -11,17 +11,17 @@
 int main(int argc, char* argv[]) {
     if (argc != 2 || argv[1][0] == '\0') {
         fprintf(stderr, "Usage : %s <nom_du_jeu>\n", argv[0]);
-        return EXIT_FAILURE;
+        return 255;
     }
     if (attachGlobalMemoryFromEnv() != 0) {
-        return EXIT_FAILURE;
+        return 255;
     }
 
     int index = getGameIndex(argv[1]);
     if (index < 0 || globMem->games[index].code[0] == '\0') {
         fprintf(stderr, "Le jeu %s est absent ou n'est pas téléchargé.\n", argv[1]);
         detachGlobalMemory();
-        return EXIT_FAILURE;
+        return 255;
     }
 
     srand((unsigned int)time(NULL));
@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
     initSession(argv[1], NULL);
     if (session_count == 0) {
         detachGlobalMemory();
-        return EXIT_FAILURE;
+        return 255;
     }
     for (int i = 0; i < 20; i++) {
         fflush(stdout);
@@ -40,9 +40,12 @@ int main(int argc, char* argv[]) {
     printf("\n");
     obtainScore();
     viewScore();
+    int winner = sessions[session_count - 1].winner;
 
     freeAllSessions();
     detachGlobalMemory();
     printf("\n\t[Je suis le serveur de lancement solo, j'ai terminé.]\n");
-    return EXIT_SUCCESS;
+    /* Code de sortie transmis au serveur principal : 10 + vainqueur
+     * (10 = "L'ordinateur", l'adversaire d'index 5 ; vainqueur : 0 le joueur, 1 l'adversaire) */
+    return 10 + winner;
 }

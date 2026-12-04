@@ -34,14 +34,24 @@ void initPlayer(Player* player, const char* newName) {
 }
 
 // Initialise ses adversaires
-void initOpponents() {
-	char* peopleOnServer[MAX_OPPONENTS] = {
+// Renvoie le nom de l'adversaire d'index donné ; "L'ordinateur" hors bornes.
+// La même liste sert à initialiser les adversaires et à décoder le code de
+// sortie des serveurs de lancement.
+const char* opponentName(int index) {
+	static const char* people[MAX_OPPONENTS] = {
 		"Capitaine Haddock",
 		"Professeur Tournesol",
 		"Milou",
 		"Bianca Castafiore",
 		"Dupont et Dupond"
 	};
+	if (index >= 0 && index < MAX_OPPONENTS) {
+		return people[index];
+	}
+	return "L'ordinateur";
+}
+
+void initOpponents() {
 
 	if (opponents != NULL) {
 		opponentsQuit();
@@ -59,7 +69,7 @@ void initOpponents() {
 			opponentsQuit();
 			return;
 		}
-		initPlayer(opponents[i], peopleOnServer[i]);
+		initPlayer(opponents[i], opponentName(i));
 	}
 }
 
@@ -198,9 +208,33 @@ void initSession(const char* game, const char* player2) {
 
 // Libère toutes les parties
 void freeAllSessions() {
-		free(sessions);
-		sessions = NULL;
-		session_count = 0;
+	free(sessions);
+	sessions = NULL;
+	session_count = 0;
+}
+
+// Enregistre une partie dans l'historique du serveur principal, sans affichage :
+// pour les parties qui se déroulent dans un autre processus
+void recordSession(const char* game, const char* player2, int winner) {
+	if (game == NULL) {
+		return;
+	}
+	if (session_count >= MAX_SESSION_LENGTH) {
+		freeAllSessions();
+	}
+	if (sessions == NULL) {
+		sessions = calloc(MAX_SESSION_LENGTH, sizeof(Session));
+		if (sessions == NULL) {
+			fprintf(stderr, "Erreur d'allocation de mémoire pour les sessions.\n");
+			return;
+		}
+	}
+	snprintf(sessions[session_count].game, sizeof(sessions[session_count].game), "%s", game);
+	snprintf(sessions[session_count].me, sizeof(sessions[session_count].me), "%s", "Tintin");
+	snprintf(sessions[session_count].player2, sizeof(sessions[session_count].player2), "%s",
+	         player2 == NULL ? "L'ordinateur" : player2);
+	sessions[session_count].winner = winner;
+	session_count++;
 }
 
 // Obtient et enregistre le résultat d'une partie

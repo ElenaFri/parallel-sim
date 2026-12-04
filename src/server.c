@@ -346,7 +346,17 @@ int executeRequest(OpRequest op) {
         logExecutionTime(op.code, op.name, elapsed);
     }
 
-    int successful = WIFEXITED(childStatus) && WEXITSTATUS(childStatus) == 0;
+    int exitCode = WIFEXITED(childStatus) ? WEXITSTATUS(childStatus) : -1;
+    int successful;
+    if (op.code == 5 || op.code == 6) {
+        // La partie est transmise par le code de sortie : 2 * index adversaire + vainqueur
+        successful = (exitCode >= 0 && exitCode <= 11);
+        if (successful) {
+            recordSession(op.name, opponentName(exitCode / 2), exitCode % 2);
+        }
+    } else {
+        successful = (exitCode == 0);
+    }
     if (gameIndex >= 0) {
         if (!successful) {
             globMem->gameStatuses[gameIndex] = OP_FAILED;
@@ -358,6 +368,7 @@ int executeRequest(OpRequest op) {
 }
 
 void end(void) {
+    viewHistory();
     printf("\n\t[Je suis le serveur principal, qui vous dis au revoir...]\n");
     printf("\tÀ BIENTÔT !\n\n");
     quit();
