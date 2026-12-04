@@ -157,6 +157,10 @@ async function testAll() {
         "recherche : la correspondance partielle est acceptée");
     assert(SAE.getGameIndex(searchMemory, "zzz") === -1,
         "recherche : un nom introuvable est rejeté");
+    assert(SAE.getGameIndex(searchMemory, "ÉCHECS") === SAE.getGameIndex(searchMemory, "Echecs"),
+        "recherche : les accents sont assimilés");
+    assert(SAE.getGameIndex(searchMemory, "eche") === SAE.getGameIndex(searchMemory, "Echecs"),
+        "recherche : accents et correspondance partielle combinés");
     assert(!SAE.isPluralName("L'ordinateur") && !SAE.isPluralName("Milou"),
         "les adversaires solo sont singuliers");
 
@@ -184,11 +188,18 @@ async function testAll() {
     assert(out.includes("À BIENTÔT !"), "v0 : au revoir");
 
     out = await play("v_0_base", ["1", "bataille", "n", "7"]);
-    assert(out.includes("bataille : ce jeu est bien disponible pour le téléchargement."),
-        "v0 : recherche partielle trouvée");
+    assert(out.includes("Bataille navale : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : recherche partielle trouvée, nom exact affiché");
     out = await play("v_0_base", ["1", "TETRIS", "n", "7"]);
-    assert(out.includes("TETRIS : ce jeu est bien disponible pour le téléchargement."),
-        "v0 : recherche insensible à la casse");
+    assert(out.includes("Tetris : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : recherche insensible à la casse, nom exact affiché");
+
+    out = await play("v_0_base", ["1", "eche", "n", "7"]);
+    assert(out.includes("Echecs : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : accents assimilés, nom exact affiché");
+    out = await play("v_0_base", ["1", "ÉCHECS", "n", "7"]);
+    assert(out.includes("Echecs : ce jeu est bien disponible pour le téléchargement."),
+        "v0 : accents et casse ignorés, nom exact affiché");
 
     /* ---- v0 : entrée invalide ------------------------------------------- */
 

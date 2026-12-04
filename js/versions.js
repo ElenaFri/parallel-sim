@@ -205,12 +205,13 @@ function simpleOps() {
         async search(rt, memory, sessions, name) {
             const index = SAE.getGameIndex(memory, name);
             if (index < 0) { rt.out(SEARCH_ASK.notFound(name)); return; }
-            rt.out(SEARCH_ASK.available(name));
-            if (memory.games[index].downloaded) { rt.out(SEARCH_ASK.already(name)); return; }
+            const found = memory.games[index].name; // la réponse nomme le jeu exact
+            rt.out(SEARCH_ASK.available(found));
+            if (memory.games[index].downloaded) { rt.out(SEARCH_ASK.already(found)); return; }
             rt.out(SEARCH_ASK.ask());
             const answer = await rt.readLine();
-            if (answer === "o" || answer === "O") await downloadRun(rt, memory, index, name);
-            else rt.out(SEARCH_ASK.declined(name));
+            if (answer === "o" || answer === "O") await downloadRun(rt, memory, index, found);
+            else rt.out(SEARCH_ASK.declined(found));
         },
         async del(rt, memory, sessions, name) {
             rt.out(DEL_COMMON.attempt());
@@ -390,17 +391,19 @@ SAE.VERSIONS["v_2_1_multi_execv"] = {
                 const index = SAE.getGameIndex(memory, name);
                 if (index < 0) {
                     rt.out(`\tDésolé, ${name} n'est pas dans notre base de données.\n`);
-                } else if (memory.games[index].downloaded) {
-                    rt.out(`\t${name} est déjà téléchargé et prêt.\n`);
-                } else {
-                    rt.out(`\t${name} est disponible pour le téléchargement.\n`);
+                }
+                const found = index >= 0 ? memory.games[index].name : name; // nom exact
+                if (index >= 0 && memory.games[index].downloaded) {
+                    rt.out(`\t${found} est déjà téléchargé et prêt.\n`);
+                } else if (index >= 0) {
+                    rt.out(`\t${found} est disponible pour le téléchargement.\n`);
                     rt.out("\tTélécharger ? (o/n)\n=> ");
                     const answer = await rt.readLine();
                     if (answer === "o" || answer === "O") {
                         rt.out("\tTéléchargement rapide...\n");
-                        await downloadRun(rt, memory, index, name);
+                        await downloadRun(rt, memory, index, found);
                     } else {
-                        rt.out(`\t${name} ne sera pas téléchargé.\n`);
+                        rt.out(`\t${found} ne sera pas téléchargé.\n`);
                     }
                 }
                 rt.out("\n\t[Je suis le serveur de recherche, j'ai terminé.]\n");
@@ -505,14 +508,15 @@ SAE.VERSIONS["v_2_2_multi_pipe"] = {
             async search(rt, memory, sessions, name) {
                 rt.out(`\n\t[Serveur de recherche : demande concernant ${name}.]\n`);
                 const index = SAE.getGameIndex(memory, name);
+                const found = index >= 0 ? memory.games[index].name : name; // nom exact
                 if (index < 0) {
                     rt.out(`\n\tDésolé, ${name} n'est pas dans notre base de données.\n`);
                 } else if (memory.games[index].downloaded) {
-                    rt.out(`\n\t${name} est déjà téléchargé et prêt.\n`);
+                    rt.out(`\n\t${found} est déjà téléchargé et prêt.\n`);
                 } else {
-                    rt.out(`\n\t${name} est disponible pour téléchargement.\n`);
+                    rt.out(`\n\t${found} est disponible pour téléchargement.\n`);
                     rt.out("\tTéléchargement rapide...\n");
-                    await downloadRun(rt, memory, index, name);
+                    await downloadRun(rt, memory, index, found);
                 }
                 rt.out("\n\t[Le serveur de recherche reste en standby.]\n");
             },
@@ -626,11 +630,12 @@ SAE.VERSIONS["v_3_0_network_socket"] = {
                 if (index < 0) {
                     rt.out(`\n\tDésolé, ${name} n'est pas dans notre base de données.\n`);
                 } else {
-                    rt.out(`\n\t${name} est disponible pour téléchargement.\n`);
+                    const found = memory.games[index].name; // la réponse nomme le jeu exact
+                    rt.out(`\n\t${found} est disponible pour téléchargement.\n`);
                     rt.out("\tTéléchargement rapide...\n");
                     await rt.downloadBar();
                     memory.games[index].downloaded = true;
-                    rt.out(`\t-${name} (${SAE.formatSize(memory.games[index].size)} MiO) téléchargé avec succès.\n`);
+                    rt.out(`\t-${found} (${SAE.formatSize(memory.games[index].size)} MiO) téléchargé avec succès.\n`);
                 }
                 rt.out(`\n\t[Serveur de recherche a terminé la requête pour ${name}.]\n`);
             },
